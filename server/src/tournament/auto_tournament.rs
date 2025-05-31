@@ -130,6 +130,7 @@ impl AutoTournament for Tournament {
             round_replay_builder.write_summaries()?;
             round_index += 1;
         }
+        eprintln!("[DEBUG] tournament {} done", self.uuid());
         Ok(())
     }
 }

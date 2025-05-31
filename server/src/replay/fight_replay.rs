@@ -11,18 +11,17 @@ use crate::repository::{FileRepository, Repository, RepositoryError};
 
 use super::manager::REPLAY_ROOT_DIR;
 
-pub struct FightReplayBuilder<T: Repository> {
+pub struct FightReplayBuilder<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>> {
     replay_uuid: Uuid,
     turn_summaries: Vec<TurnSummary>,
     warriors_repo: T,
 }
 
-impl<T: Repository> FightReplayBuilder<T> {
+impl<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>> FightReplayBuilder<T> {
     pub async fn record_warriors_init_state(&self, blue: &Warrior, red: &Warrior) -> Result<(), FightReplayBuilderError> {
-        panic!("Not implemented")
-        // self.warriors_repo.create(blue).await?;
-        // self.warriors_repo.create(red).await?;
-        // Ok(())
+        self.warriors_repo.create(blue).await?;
+        self.warriors_repo.create(red).await?;
+        Ok(())
     }
 
     pub fn push_turn_summary(&mut self, turn_summary: TurnSummary) {

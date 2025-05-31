@@ -14,7 +14,7 @@ use shared::warrior::{Warrior, WarriorCollection};
 use uuid::Uuid;
 
 use crate::repository::sql_repository::tournaments::CreateTournamentSchema;
-use crate::repository::{FileRepository, Repository, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
+use crate::repository::{FileRepository, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
 use crate::tournament::manager::{TournamentManager, TournamentManagerError};
 
 pub const REPLAY_ROOT_DIR: &'static str = "data/replays";
