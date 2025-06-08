@@ -6,6 +6,15 @@ pub struct CreatePlayerInventorySchema {
     pub player_uuid: String,
     pub gold: u32,
 }
+impl CreatePlayerInventorySchema {
+    pub fn new(player_uuid: &str) -> Self {
+        CreatePlayerInventorySchema {
+            uuid: Uuid::new_v4().to_string(),
+            player_uuid: player_uuid.to_string(),
+            gold: 0
+        }
+    }
+}
 pub struct CreatePlayerInventorySlotSchema {
     pub uuid: String,
     pub inventory_uuid: String,

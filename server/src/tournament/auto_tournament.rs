@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use rand::Rng;
 use shared::experience::GainExperience;
 use shared::inventory::Inventory;
@@ -110,7 +112,11 @@ impl AutoTournament for Tournament {
                 let inventory1 = fighter1.consume(&mut warrior1);
                 let inventory2 = fighter2.consume(&mut warrior2);
                 if let Some(winner_uuid) = result.winner() {
-                    let mut fight_rewards = Inventory::new();
+                    let mut fight_rewards = Inventory::new(
+                        Uuid::new_v4(),
+                        0,
+                        HashMap::new()
+                    );
                     fight_rewards.add_gold(self.fight_reward(round_index as usize));
                     if warrior1.uuid() == winner_uuid {
                         warrior1.gain_xp(20);

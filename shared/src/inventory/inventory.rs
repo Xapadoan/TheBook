@@ -17,8 +17,8 @@ pub struct Inventory {
 }
 
 impl Inventory {
-    pub fn new() -> Self {
-        Self { uuid: Uuid::new_v4(), gold: 0, items: HashMap::new() }
+    pub fn new(uuid: Uuid, gold: u32, items: HashMap<Uuid, Item>) -> Self {
+        Self { uuid, gold, items }
     }
 
     pub fn items(&self) -> &HashMap<Uuid, Item> {

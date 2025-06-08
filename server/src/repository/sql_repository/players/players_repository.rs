@@ -7,7 +7,15 @@ use shared::{
 use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::{body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsQueryBuilder}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}}, RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead};
+use crate::repository::{
+    sql_repository::{
+        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, players_inventories::{CreatePlayerInventorySchema, PlayersInventoriesQueryBuilder, PlayersInventoriesRepository}, query_builder::QueryBuilder, trx_repository::RepositoryCreateTrx, warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsQueryBuilder}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+    },
+    RepositoryCreate,
+    RepositoryDelete,
+    RepositoryError,
+    RepositoryRead
+};
 
 use super::{CreatePlayerSchema, PlayerFinalModel, PlayerModel, UpdatePlayerSchema};
 
@@ -68,11 +76,12 @@ impl<'a> PlayersRepository<'a> {
 }
 impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> {
     async fn create(&self, item: &CreatePlayerSchema) -> Result<Player, RepositoryError> {
+        eprintln!("[DEBUG][PlayersRepository.create] Begin Transaction");
         let mut trx = self.db_pool.begin().await?;
-        // let player_schema = CreatePlayerSchema::new(&item.username);
         PlayersQueryBuilder::create_query(&item)
             .execute(&mut *trx)
             .await?;
+        eprintln!("[DEBUG][PlayersRepository.create] Created Player: {}", item.uuid);
 
         let mut i = 0;
         while i < 8 {
@@ -93,7 +102,15 @@ impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> 
                 .await?;
             i += 1;
         }
+        eprintln!("[DEBUG][PlayersRepository.create] Created weapons for player {}", item.uuid);
+
+        let inventory_repo = PlayersInventoriesRepository::new(&self.db_pool);
+        let inventory_schema = CreatePlayerInventorySchema::new(&item.uuid.to_string());
+        inventory_repo.create_trx(&inventory_schema, &mut trx).await?;
+        eprintln!("[DEBUG][PlayersRepository.create] Inventory {} created for user {}", inventory_schema.uuid, &item.uuid);
+
         trx.commit().await?;
+        eprintln!("[DEBUG][PlayersRepository.create] Transaction committed");
 
         let created_player = self.read(&item.uuid).await?;
         Ok(created_player)
@@ -101,14 +118,20 @@ impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> 
 }
 impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
     async fn read(&self, uuid: &Uuid) -> Result<Player, RepositoryError> {
+        eprintln!("[DEBUG][PlayersRepository.read] Begin Transaction");
         let mut trx = self.db_pool.begin().await?;
         let player = PlayersQueryBuilder::read_query(uuid)
             .fetch_one(&mut *trx)
             .await?;
+        eprintln!("[DEBUG][PlayersRepository.read] Found player model {}", player.uuid);
+
         let warriors = WarriorsQueryBuilder::read_player_warriors(uuid)
             .fetch_all(&mut *trx)
             .await?;
+        eprintln!("[DEBUG][PlayersRepository.read] Found warriors models for player {}", player.uuid);
+
         let mut warriors_models = vec![];
+        eprintln!("[WARN] Should use try_join to execute convert warriors");
         for warrior in warriors.into_iter() {
             let weapon_uuid = Uuid::parse_str(warrior.weapon_uuid.as_ref().unwrap())?;
             let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
@@ -130,12 +153,18 @@ impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
             );
             warriors_models.push(warrior);
         }
+        eprintln!("[DEBUG][PlayersRepository.read] Converted warriors models into usable ones for player: {}", player.uuid);
+
+        let inventory_repo = PlayersInventoriesRepository::new(self.db_pool);
+        let inventory_model = inventory_repo.read_for_player_trx(uuid, &mut trx).await?;
+        eprintln!("[DEBUG][PlayersRepository.read] Found inventory model for player {}", player.uuid);
 
         trx.commit().await?;
 
         let player = PlayerFinalModel::new(
             player,
             warriors_models,
+            inventory_model,
         );
         let player = Player::try_from(player)?;
         Ok(player)

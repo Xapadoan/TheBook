@@ -122,7 +122,7 @@ pub mod repository {
     pub use file_repository::FileRepository;
     pub mod sql_repository {
         mod trx_repository;
-        pub use trx_repository::TrxRepository;
+        pub use trx_repository::{TrxRepository, RepositoryCreateTrx};
         // Should remove and expose only top level repos
         mod query_builder;
         pub use query_builder::QueryBuilder;
@@ -140,6 +140,7 @@ pub mod repository {
             mod protection_schemas;
             pub use protection_schemas::{CreateProtectionSchema, UpdateProtectionSchema};
             mod protections_repository;
+            pub use protections_repository::ProtectionsQueryBuilder;
         }
         pub mod body_parts {
             mod body_part_model;
@@ -187,6 +188,7 @@ pub mod repository {
                 PlayerInventoryModel,
                 PlayerInventoryFinalModel,
                 PlayerInventoryJoinedSlotModel,
+                PlayerInventoryModelError,
             };
             mod player_inventory_schemas;
             pub use player_inventory_schemas::{
@@ -195,7 +197,7 @@ pub mod repository {
                 UpdatePlayerInventorySchema,
             };
             mod players_inventories_repository;
-            pub use players_inventories_repository::PlayersInventoriesRepository;
+            pub use players_inventories_repository::{PlayersInventoriesRepository, PlayersInventoriesQueryBuilder};
         }
         mod pool;
         pub use pool::gen_pool;
@@ -218,8 +220,6 @@ use repository::sql_repository::{
     players_inventories::PlayersInventoriesRepository,
     tournaments::TournamentsRepository,
     tournaments_warriors::TournamentsWarriorsRepository,
-    warriors::WarriorsRepository,
-    weapons::WeaponsRepository
 };
 use tournament::run_tournaments;
 
@@ -229,11 +229,10 @@ pub async fn run(config: &Config) -> Result<(), Box<dyn Error>> {
         println!("Running tournaments");
         run_tournaments(
             &TournamentsRepository::new(&db_pool),
-            &WarriorsRepository::new(&db_pool),
             &PlayersRepository::new(&db_pool),
             &PlayersInventoriesRepository::new(&db_pool),
             &TournamentsWarriorsRepository::new(&db_pool),
-            &WeaponsRepository::new(&db_pool),
+            &db_pool,
         ).await?;
         eprintln!("[DEBUG] Tournaments run OK");
     }

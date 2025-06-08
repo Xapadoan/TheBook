@@ -26,19 +26,19 @@ pub async fn signup(
     );
     let player = signer.gen_player().await;
     if let Err(err) = player {
-        eprintln!("[ERROR][404] /auth/signup:\n{err}");
+        eprintln!("[ERROR][500] /auth/signup:\n{err}");
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     let player = player.unwrap();
     let session_manager = SessionManager::build();
     if let Err(err) = session_manager {
-        eprintln!("[ERROR][404] /auth/signup:\n{err}");
+        eprintln!("[ERROR][500] /auth/signup:\n{err}");
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     let session_manager = session_manager.unwrap();
     let session = session_manager.create_session(player.uuid()).await;
     if let Err(err) = session {
-        eprintln!("[ERROR][404] /auth/signup:\n{err}");
+        eprintln!("[ERROR][500] /auth/signup:\n{err}");
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 

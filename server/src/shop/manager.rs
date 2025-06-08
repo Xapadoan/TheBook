@@ -1,8 +1,11 @@
+use std::collections::HashMap;
+
 use shared::{
     inventory::{Inventory, Item, MutableItems},
     shop::Shop,
 };
 use sqlx::MySqlPool;
+use uuid::Uuid;
 
 use crate::repository::sql_repository::{
     protections::NewProtectionModel,
@@ -47,7 +50,11 @@ impl<'a> ShopManager<'a> {
             ));
         }
 
-        let mut shop_inventory = Inventory::new();
+        let mut shop_inventory = Inventory::new(
+            Uuid::new_v4(),
+            0,
+            HashMap::new(),
+        );
         for protection in all_protections.unwrap().into_iter() {
             shop_inventory.add_item(Item::Protection(protection.into()));
         }

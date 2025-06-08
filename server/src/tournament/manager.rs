@@ -1,22 +1,16 @@
 use std::error::Error;
 use std::fmt::Display;
-use std::path::PathBuf;
 
-use shared::inventory::HasMutableInventory;
-use shared::name::Name;
-use shared::player::{PlayerBuildError, PlayerBuilder};
+use shared::player::PlayerBuildError;
 use shared::tournament::TournamentError;
 use shared::{random::Random, tournament::Tournament};
 use shared::unique_entity::UniqueEntity;
-use shared::warrior::{Warrior, WarriorCollection};
 use uuid::Uuid;
 
+use crate::repository::sql_repository::players_inventories::PlayerInventoryModelError;
 use crate::repository::sql_repository::tournaments::CreateTournamentSchema;
-use crate::repository::{FileRepository, Repository, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
-use crate::tournament::bot_player_builder::BotPlayerBuilder;
-use crate::warrior::{WarriorManager, WarriorManagerError};
-
-use super::auto_tournament::AutoTournament;
+use crate::repository::{RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
+use crate::warrior::WarriorManagerError;
 
 #[derive(Debug)]
 pub struct TournamentManager<T>
@@ -245,5 +239,20 @@ impl From<WarriorManagerError> for TournamentManagerError {
 impl From<PlayerBuildError> for TournamentManagerError {
     fn from(value: PlayerBuildError) -> Self {
         Self::new(&format!("Bot Player Error:\n{value}"))
+    }
+}
+impl From<PlayerInventoryModelError> for TournamentManagerError {
+    fn from(value: PlayerInventoryModelError) -> Self {
+        Self::new(&format!("Player Inventory Model Error:\n{value}"))
+    }
+}
+impl From<sqlx::Error> for TournamentManagerError {
+    fn from(value: sqlx::Error) -> Self {
+        Self::new(&format!("Sqlx Error:\n{:?}", value))
+    }
+}
+impl From<uuid::Error> for TournamentManagerError {
+    fn from(value: uuid::Error) -> Self {
+        Self::new(&format!("Uuid Error:\n{:?}", value))
     }
 }

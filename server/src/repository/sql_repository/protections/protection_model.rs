@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use shared::equipment::protection::{Protection, ProtectionKind};
+use shared::{equipment::protection::{Protection, ProtectionKind}, inventory::Item};
 use sqlx::prelude::FromRow;
 use uuid::Uuid;
 
@@ -83,5 +83,13 @@ impl TryFrom<ProtectionModel> for Protection {
         );
 
         Ok(protection)
+    }
+}
+impl TryFrom<ProtectionModel> for Item {
+    type Error = uuid::Error;
+
+    fn try_from(value: ProtectionModel) -> Result<Self, Self::Error> {
+        let protection = Protection::try_from(value)?;
+        Ok(Item::Protection(protection))
     }
 }

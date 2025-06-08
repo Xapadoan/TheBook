@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use shared::inventory::Inventory;
 use shared::name::Name;
 use shared::player::{Player, PlayerBuildError, PlayerBuilder};
@@ -47,7 +49,7 @@ impl<'a> PlayerBuilder for BotPlayerBuilder<'a> {
             "bot".to_string(),
             format!("{} organizers", self.tournament.name()),
             self.warriors,
-            Inventory::new(),
+            Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
         )
     }
 }

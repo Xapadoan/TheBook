@@ -1,9 +1,15 @@
-use std::{error::Error, fmt::Display, path::PathBuf};
+use std::{error::Error, fmt::Display};
 
 use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::Warrior};
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::warriors::{CreateWarriorSchema, UpdateWarriorSchema}, FileRepository, Repository, RepositoryCreate, RepositoryError, RepositoryRead, RepositoryUpdate};
+use crate::repository::{
+    sql_repository::warriors::{CreateWarriorSchema, UpdateWarriorSchema},
+    RepositoryCreate,
+    RepositoryError,
+    RepositoryRead, 
+    RepositoryUpdate,
+};
 
 pub struct WarriorManager<'a, T>
 where T: RepositoryCreate<Warrior, CreateWarriorSchema>
@@ -18,10 +24,6 @@ where T: RepositoryCreate<Warrior, CreateWarriorSchema> +
 {
     pub fn new(repo: &'a T) -> Self {
         Self { repo }
-    }
-    pub async fn create(&self, warrior: &CreateWarriorSchema) -> Result<(), WarriorManagerError> {
-        self.repo.create(warrior).await?;
-        Ok(())
     }
     pub async fn apply_passive_healing(&self, warrior_uuids: &[Uuid]) -> Result<(), WarriorManagerError> {
         for uuid in warrior_uuids {

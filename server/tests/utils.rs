@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use shared::{inventory::Inventory, player::Player, random::Random, warrior::{Warrior, WarriorCollection}};
 use uuid::Uuid;
 
@@ -26,7 +28,7 @@ pub fn test_player() -> Player {
         "test.1234".to_string(),
         "Test".to_string(),
         warriors,
-        Inventory::new(),
+        Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
     );
     assert!(player_is_valid(&player));
 

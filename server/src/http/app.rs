@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use axum::{http::StatusCode, routing::get, Json, Router};
+use axum::{routing::get, Json, Router};
 use sqlx::MySqlPool;
 
 use crate::repository::sql_repository::gen_pool;
@@ -36,6 +36,7 @@ pub async fn run_server() {
         .nest("/tournaments", super::tournaments::tournaments_routes())
         .nest("/replays", super::replays::replay_routes())
         .with_state(app_state.clone());
+    eprintln!("[DEBUG] Starting TCP Listener on 0.0.0.0:{port}");
     let listener = tokio::net::TcpListener::bind(
         &format!("0.0.0.0:{port}")
     )

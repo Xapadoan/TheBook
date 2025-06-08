@@ -4,9 +4,7 @@ use uuid::Uuid;
 
 use crate::repository::{
     sql_repository::{
-        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder},
-        query_builder::QueryBuilder,
-        weapons::{CreateWeaponSchema, WeaponsQueryBuilder},
+        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
     },
     RepositoryCreate,
     RepositoryError,
@@ -182,15 +180,37 @@ impl<'a> RepositoryCreate<Warrior, CreateWarriorSchema> for WarriorsRepository<'
         Ok(created_warrior)
     }
 }
+impl<'a> RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema> for WarriorsRepository<'a> {
+    async fn create_trx<'b>(&self, item: &CreateWarriorSchema, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+        WarriorsQueryBuilder::create_query(item)
+            .execute(&mut **trx)
+            .await?;
+        BodyPartsQueryBuilder::create_entire_body_query(&item.uuid)
+            .execute(&mut **trx)
+            .await?;
+
+        let model = self.read_trx(&item.uuid, trx).await?;
+        Ok(model)
+    }
+}
 impl<'a> RepositoryRead<Warrior> for WarriorsRepository<'a> {
     async fn read(&self, uuid: &Uuid) -> Result<Warrior, RepositoryError> {
         let mut trx = self.db_pool.begin().await?;
 
+        let warrior = self.read_trx(uuid, &mut trx).await?;
+        trx.commit().await?;
+        let warrior = Warrior::try_from(warrior)?;
+
+        Ok(warrior)
+    }
+}
+impl<'a> RepositoryReadTrx<WarriorFinalModel> for WarriorsRepository<'a> {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
         let warrior = WarriorsQueryBuilder::read_query(uuid)
-            .fetch_one(&mut *trx)
+            .fetch_one(&mut **trx)
             .await?;
         let body_parts = BodyPartsQueryBuilder::read_entire_body_query(&uuid)
-            .fetch_all(&mut *trx)
+            .fetch_all(&mut **trx)
             .await?;
         let body_parts = body_parts
             .into_iter()
@@ -201,22 +221,14 @@ impl<'a> RepositoryRead<Warrior> for WarriorsRepository<'a> {
             Some(weapon_uuid) => {
                 let weapon_uuid = Uuid::parse_str(&weapon_uuid)?;
                 let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
-                    .fetch_one(&mut *trx)
+                    .fetch_one(&mut **trx)
                     .await?;
 
                 Some(weapon)
             }
         };
 
-        trx.commit().await?;
-        let warrior = WarriorFinalModel::new(
-            warrior,
-            weapon,
-            body_parts,
-        );
-        let warrior = Warrior::try_from(warrior)?;
-
-        Ok(warrior)
+        Ok(WarriorFinalModel::new(warrior, weapon, body_parts))
     }
 }
 impl<'a> RepositoryUpdate<Warrior, UpdateWarriorSchema> for WarriorsRepository<'a> {

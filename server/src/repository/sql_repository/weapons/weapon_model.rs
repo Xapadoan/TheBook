@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use shared::equipment::weapon::{Weapon, WeaponKind};
+use shared::{equipment::weapon::{Weapon, WeaponKind}, inventory::Item};
 use sqlx::prelude::FromRow;
 use uuid::Uuid;
 
@@ -90,5 +90,13 @@ impl TryFrom<WeaponModel> for Weapon {
             value.rupture,
         );
         Ok(weapon)
+    }
+}
+impl TryFrom<WeaponModel> for Item {
+    type Error = uuid::Error;
+
+    fn try_from(value: WeaponModel) -> Result<Self, Self::Error> {
+        let weapon = Weapon::try_from(value)?;
+        Ok(Item::Weapon(weapon))
     }
 }

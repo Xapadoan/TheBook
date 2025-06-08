@@ -1,32 +1,62 @@
+use std::collections::HashMap;
+
 use chrono::Utc;
 use shared::{
-    equipment::weapon::Weapon, inventory::Inventory, name::Name, player::{Player, PlayerBuilder}, random::Random, tournament::Tournament, unique_entity::UniqueEntity, warrior::{Warrior, WarriorCollection}
+    equipment::weapon::Weapon,
+    inventory::Inventory,
+    name::Name,
+    player::{Player, PlayerBuilder},
+    random::Random,
+    tournament::Tournament, unique_entity::UniqueEntity, warrior::Warrior,
 };
+use sqlx::{MySql, Pool};
+use uuid::Uuid;
 
-use crate::{repository::{sql_repository::{players::CreatePlayerSchema, players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema}, tournaments::UpdateTournamentSchema, tournaments_warriors::TournamentsWarriorsRepository, warriors::{CreateWarriorSchema, UpdateWarriorSchema}, weapons::CreateWeaponSchema}, RepositoryCreate, RepositoryDelete, RepositoryList, RepositoryRead, RepositoryUpdate}, tournament::{auto_tournament::AutoTournament, bot_player_builder::BotPlayerBuilder}, warrior::WarriorManager};
+use crate::{
+    repository::{
+        sql_repository::{
+            players::{CreatePlayerSchema, PlayersQueryBuilder},
+            players_inventories::{
+                CreatePlayerInventorySchema,
+                CreatePlayerInventorySlotSchema,
+                PlayerInventoryFinalModel,
+                PlayersInventoriesRepository,
+                UpdatePlayerInventorySchema
+            },
+            tournaments::UpdateTournamentSchema,
+            tournaments_warriors::TournamentsWarriorsRepository,
+            warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsRepository},
+            weapons::{CreateWeaponSchema, WeaponsQueryBuilder},
+            QueryBuilder, RepositoryCreateTrx
+        },
+        RepositoryCreate,
+        RepositoryDelete,
+        RepositoryList,
+        RepositoryRead,
+        RepositoryUpdate
+    }, tournament::{auto_tournament::AutoTournament, bot_player_builder::BotPlayerBuilder},
+    warrior::WarriorManager
+};
 
 use super::manager::TournamentManagerError;
 
-pub async fn run_tournaments<'a, T, W, P, We>(
+pub async fn run_tournaments<'a, T, P>(
     tournaments_repo: &T,
-    warriors_repo: &W,
     players_repo: &P,
     players_inventories_repo: &PlayersInventoriesRepository<'a>,
     tournaments_warriors_repo: &TournamentsWarriorsRepository<'a>,
-    weapons_repo: &We
+    db_pool: &Pool<MySql>,
 ) -> Result<(), TournamentManagerError>
 where
     T: RepositoryList<Tournament> +
         RepositoryUpdate<Tournament, UpdateTournamentSchema>,
-    W: RepositoryCreate<Warrior, CreateWarriorSchema> +
-        RepositoryRead<Warrior> +
-        RepositoryUpdate<Warrior, UpdateWarriorSchema>,
     P: RepositoryCreate<Player, CreatePlayerSchema> +
         RepositoryRead<Player> +
         RepositoryDelete,
-    We: RepositoryCreate<Weapon, CreateWeaponSchema>,
 {
-    let warriors_manager = WarriorManager::new(warriors_repo);
+    let warriors_repo = WarriorsRepository::new(db_pool);
+
+    let warriors_manager = WarriorManager::new(&warriors_repo);
     let mut available_tournaments = tournaments_repo.list().await?;
     for tournament in available_tournaments.iter_mut() {
         eprintln!("[DEBUG] Running tournament {} ({})", tournament.name(), tournament.uuid().to_string());
@@ -37,12 +67,23 @@ where
         }
         warriors_manager.apply_passive_healing(&tournament.contestants_ids()).await?;
         eprintln!("[WARN] Bot Player should be deleted no matter what happens, this is not the case");
-        let bot_player = gen_bot_player(tournament, players_repo, warriors_repo, weapons_repo).await?;
+        let bot_player = gen_bot_player(
+            tournament,
+            players_repo,
+            &warriors_repo,
+            players_inventories_repo,
+            db_pool,
+        ).await?;
         tournaments_repo.update(tournament.uuid(), &UpdateTournamentSchema { started_at: Utc::now() }).await?;
-        tournament.auto(warriors_repo).await?;
+        tournament.auto(&warriors_repo).await?;
         for (player_uuid, contestants) in tournament.contestants().clone() {
-            let mut gains_for_player = Inventory::new();
-            let player_inventory = players_inventories_repo.read_for_player(&player_uuid).await?;
+            let mut gains_for_player = Inventory::new(
+                Uuid::new_v4(),
+                0,
+                HashMap::new()
+            );
+            let player_inventory_model = players_inventories_repo.read_for_player(&player_uuid).await?;
+            let player_inventory = Inventory::try_from(player_inventory_model)?;
             for warrior_uuid in contestants {
                 if let Some(inventory) = tournament.take_contestant_inventory(&warrior_uuid) {
                     gains_for_player.join(inventory);
@@ -66,35 +107,56 @@ where
     Ok(())
 }
 
-async fn gen_bot_player<P, W, We>(
+async fn gen_bot_player<P, W, I>(
     tournament: &mut Tournament,
     players_repo: &P,
     warriors_repo: &W,
-    weapons_repo: &We,
+    inventory_repo: &I,
+    db_pool: &Pool<MySql>
 ) -> Result<Player, TournamentManagerError>
 where
-    P: RepositoryCreate<Player, CreatePlayerSchema>,
-    W: RepositoryCreate<Warrior, CreateWarriorSchema>,
-    We: RepositoryCreate<Weapon, CreateWeaponSchema>,
+    P: RepositoryRead<Player>,
+    W: RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema>,
+    I: RepositoryCreateTrx<PlayerInventoryFinalModel, CreatePlayerInventorySchema>,
 {
     let mut bot_builder = BotPlayerBuilder::new(tournament);
     bot_builder.build_username()?;
     bot_builder.build_display_name()?;
     bot_builder.build_warriors()?;
     let bot_player = bot_builder.build();
+
+    let warriors_missing = tournament.max_contestants() - tournament.number_of_contestants();
+
+    let mut trx = db_pool.begin().await?;
     let player_schema = CreatePlayerSchema::new(bot_player.username());
-    if let Err(e) = players_repo.create(&player_schema).await {
-        eprintln!("[ERROR] Failed to create bot player for tournament {}", tournament.uuid());
-        return Err(TournamentManagerError::from(e))
-    }
-    for warrior in bot_player.warriors() {
+    PlayersQueryBuilder::create_query(&player_schema)
+        .execute(&mut *trx)
+        .await?;
+    let mut i = 0;
+    while i < warriors_missing {
         let weapon = Weapon::random();
         let weapon_schema = CreateWeaponSchema::from(weapon);
-        let weapon = weapons_repo.create(&weapon_schema).await?;
-        let schema = CreateWarriorSchema::new(warrior.clone(), &player_schema.uuid, weapon.uuid());
-        let bot_warrior = warriors_repo.create(&schema).await?;
-        eprintln!("[DEBUG] Adding bot warrior {} to tournament {}", schema.uuid, tournament.uuid());
-        tournament.add_contestant(bot_player.uuid(), &bot_warrior)?;
+        WeaponsQueryBuilder::create_query(&weapon_schema)
+            .execute(&mut *trx)
+            .await?;
+        let warrior = Warrior::random();
+        let warrior_schema = CreateWarriorSchema::new(
+            warrior,
+            &player_schema.uuid,
+            &weapon_schema.uuid,
+        );
+        let final_schema = warriors_repo.create_trx(&warrior_schema, &mut trx).await?;
+        let warrior = Warrior::try_from(final_schema)?;
+        tournament.add_contestant(&player_schema.uuid, &warrior)?;
+        i += 1;
     }
+
+    let inventory_schema = CreatePlayerInventorySchema::new(&player_schema.uuid.to_string());
+    inventory_repo.create_trx(&inventory_schema, &mut trx).await?;
+
+    trx.commit().await?;
+
+    let bot_player = players_repo.read(&player_schema.uuid).await?;
+
     Ok(bot_player)
 }

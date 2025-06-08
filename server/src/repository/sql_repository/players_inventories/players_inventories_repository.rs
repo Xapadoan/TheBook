@@ -1,37 +1,64 @@
-use shared::{equipment::weapon::Weapon, inventory::{Inventory, Item, MutableItems}};
-use sqlx::{mysql::{MySqlArguments, MySqlRow}, query::{Map, Query}, query_builder::QueryBuilder as SQLXQueryBuilder, MySql, Pool};
+use sqlx::{
+    mysql::{MySqlArguments, MySqlRow},
+    query::{Map, Query},
+    query_builder::QueryBuilder as SQLXQueryBuilder,
+    MySql,
+    Pool,
+    Transaction
+};
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::{weapons::WeaponsQueryBuilder, QueryBuilder}, RepositoryError};
+use crate::repository::{
+    sql_repository::{
+        protections::ProtectionsQueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, weapons::WeaponsQueryBuilder, QueryBuilder
+    },
+    RepositoryCreate,
+    RepositoryError,
+    RepositoryRead
+};
 
-use super::{CreatePlayerInventorySchema, PlayerInventoryJoinedSlotModel, PlayerInventoryModel, UpdatePlayerInventorySchema};
+use super::{
+    player_inventory_model::{
+        PlayerInventorySlotFinalModel,
+        PlayerInventorySlotModel
+    },
+    CreatePlayerInventorySchema,
+    PlayerInventoryFinalModel,
+    PlayerInventoryModel,
+    UpdatePlayerInventorySchema
+};
 
 pub struct PlayersInventoriesQueryBuilder;
 impl PlayersInventoriesQueryBuilder {
-    fn read_player_slots_query(player_uuid: &Uuid) -> Map<
-        'static,
-        MySql,
-        impl FnMut(MySqlRow) -> Result<PlayerInventoryJoinedSlotModel, sqlx::Error>,
-        MySqlArguments,
-    > {
-        sqlx::query_as!(
-            PlayerInventoryJoinedSlotModel,
-            "SELECT \
-                players_inventories.gold AS gold,\
-                player_inventory_slots.weapon_uuid AS weapon_uuid,\
-                player_inventory_slots.protection_uuid AS protection_uuid \
-            FROM players_inventories \
-            INNER JOIN player_inventory_slots \
-            ON players_inventories.uuid = player_inventory_slots.inventory_uuid \
-            WHERE players_inventories.player_uuid = ?",
-            player_uuid.to_string(),
-        )
-    }
     fn update_player_gold_query(player_uuid: &Uuid, gold: u32) -> Query<'static, MySql, MySqlArguments> {
         sqlx::query!(
             "UPDATE players_inventories SET gold = ? WHERE player_uuid = ?",
             gold,
             player_uuid.to_string(),
+        )
+    }
+    fn read_slots_query(inventory_uuid: &Uuid) -> Map<
+        'static,
+        MySql,
+        impl FnMut(MySqlRow) -> Result<PlayerInventorySlotModel, sqlx::Error>,
+        MySqlArguments,
+    > {
+        sqlx::query_as!(
+            PlayerInventorySlotModel,
+            "SELECT * FROM player_inventory_slots WHERE inventory_uuid = ?",
+            inventory_uuid.to_string(),
+        )
+    }
+    pub fn read_for_player(player_uuid: &Uuid) -> sqlx::query::Map<
+        'static,
+        sqlx::MySql,
+        impl FnMut(sqlx::mysql::MySqlRow) -> Result<PlayerInventoryModel, sqlx::Error>,
+        sqlx::mysql::MySqlArguments
+    > {
+        sqlx::query_as!(
+            PlayerInventoryModel,
+            "SELECT * FROM players_inventories WHERE player_uuid = ?",
+            player_uuid.to_string()
         )
     }
 }
@@ -93,39 +120,62 @@ impl<'a> PlayersInventoriesRepository<'a> {
     pub fn new(db_pool: &'a Pool<MySql>) -> Self {
         Self { db_pool }
     }
-    pub async fn read_for_player(&self, player_uuid: &Uuid) -> Result<Inventory, RepositoryError> {
+    pub async fn read_for_player(&self, player_uuid: &Uuid) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Begin Transaction for player {}", player_uuid);
         let mut trx = self.db_pool.begin().await?;
+        let model = PlayersInventoriesQueryBuilder::read_for_player(player_uuid)
+            .fetch_one(&mut *trx)
+            .await?;
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found inventory model {:?} for player {player_uuid}", model);
 
-        let slots = PlayersInventoriesQueryBuilder::read_player_slots_query(player_uuid)
+        let inventory_uuid = Uuid::parse_str(&model.uuid)?;
+        let slots = PlayersInventoriesQueryBuilder::read_slots_query(&inventory_uuid)
             .fetch_all(&mut *trx)
             .await?;
-        let mut inventory = Inventory::new();
-        if slots.len() > 0 {
-            inventory.add_gold(slots[0].gold);
-        }
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found slots models for player {player_uuid}");
 
-        for slot in slots {
-            if let Some(weapon_uuid) = slot.weapon_uuid {
-                let weapon_uuid = Uuid::parse_str(&weapon_uuid)?;
-                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
-                    .fetch_one(&mut *trx)
-                    .await?;
-                let weapon = Weapon::try_from(weapon)?;
-                inventory.add_item(Item::Weapon(weapon));
-            } else if let Some(protection_uuid) = slot.protection_uuid {
-                let protection_uuid = Uuid::parse_str(&protection_uuid)?;
-                let protection = WeaponsQueryBuilder::read_query(&protection_uuid)
-                    .fetch_one(&mut *trx)
-                    .await?;
-                let protection = Weapon::try_from(protection)?;
-                inventory.add_item(Item::Weapon(protection));
-            } else {
-                eprintln!("[WARN] Unknown slot model: {slot:?}")
-            }
-        }
-        Ok(inventory)
+        let final_slots = self.fill_slots(slots, &mut trx).await?;
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Filled slots for player {player_uuid}");
+
+        trx.commit().await?;
+        
+        let final_model = PlayerInventoryFinalModel::new(
+            model.uuid,
+            model.player_uuid,
+            model.gold,
+            final_slots
+        );
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Converted inventory into usable model for player {player_uuid}");
+
+        Ok(final_model)
     }
-    pub async fn update_for_player(&self, player_uuid: &Uuid, item: UpdatePlayerInventorySchema) -> Result<Inventory, RepositoryError> {
+    pub async fn read_for_player_trx<'b>(&self, player_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Begin Transaction for player {}", player_uuid);
+        let model = PlayersInventoriesQueryBuilder::read_for_player(player_uuid)
+            .fetch_one(&mut **trx)
+            .await?;
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found inventory model {:?} for player {player_uuid}", model);
+
+        let inventory_uuid = Uuid::parse_str(&model.uuid)?;
+        let slots = PlayersInventoriesQueryBuilder::read_slots_query(&inventory_uuid)
+            .fetch_all(&mut **trx)
+            .await?;
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found slots models for player {player_uuid}");
+
+        let final_slots = self.fill_slots(slots, &mut *trx).await?;
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Filled slots for player {player_uuid}");
+        
+        let final_model = PlayerInventoryFinalModel::new(
+            model.uuid,
+            model.player_uuid,
+            model.gold,
+            final_slots
+        );
+        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Converted inventory into usable model for player {player_uuid}");
+
+        Ok(final_model)
+    }
+    pub async fn update_for_player(&self, player_uuid: &Uuid, item: UpdatePlayerInventorySchema) -> Result<PlayerInventoryFinalModel, RepositoryError> {
         let mut trx = self.db_pool.begin().await?;
 
         PlayersInventoriesQueryBuilder::update_player_gold_query(player_uuid, item.gold)
@@ -133,7 +183,7 @@ impl<'a> PlayersInventoriesRepository<'a> {
             .await?;
 
         if item.items_to_create.len() > 0 {
-            let mut query = SQLXQueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid) VALUES ");
+            let mut query = SQLXQueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid)");
             query.push_values(item.items_to_create.into_iter(), |mut b, value| {
                 b.push_bind(value.uuid)
                     .push_bind(value.inventory_uuid)
@@ -147,5 +197,89 @@ impl<'a> PlayersInventoriesRepository<'a> {
 
         let updated_inventory = self.read_for_player(player_uuid).await?;
         Ok(updated_inventory)
+    }
+    async fn fill_slots<'b>(&self, slots_models: Vec<PlayerInventorySlotModel>, trx: &mut Transaction<'b, MySql>) -> Result<Vec<PlayerInventorySlotFinalModel>, RepositoryError> {
+        let mut final_slots = vec![];
+        for slot in slots_models {
+            if let Some(weapon_uuid) = slot.weapon_uuid {
+                let weapon_uuid = Uuid::parse_str(&weapon_uuid)?;
+                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
+                    .fetch_one(&mut **trx)
+                    .await?;
+                final_slots.push(PlayerInventorySlotFinalModel::new(
+                    slot.uuid,
+                    slot.inventory_uuid,
+                    Some(weapon),
+                    None,
+                ));
+            } else if let Some(protection_uuid) = slot.protection_uuid {
+                let protection_uuid = Uuid::parse_str(&protection_uuid)?;
+                let protection = ProtectionsQueryBuilder::read_query(&protection_uuid)
+                    .fetch_one(&mut **trx)
+                    .await?;
+                final_slots.push(PlayerInventorySlotFinalModel::new(
+                    slot.uuid,
+                    slot.inventory_uuid,
+                    None,
+                    Some(protection),
+                ));
+            } else {
+                eprintln!("[WARN] Unknown slot model: {slot:?}")
+            }
+        }
+
+        Ok(final_slots)
+    }
+}
+
+impl<'a> RepositoryCreate<PlayerInventoryFinalModel, CreatePlayerInventorySchema> for PlayersInventoriesRepository<'a> {
+    async fn create(&self, item: &CreatePlayerInventorySchema) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        PlayersInventoriesQueryBuilder::create_query(item).execute(self.db_pool).await?;
+
+
+        let inventory_uuid = Uuid::parse_str(&item.uuid)?;
+        let created_inventory = self.read(&inventory_uuid).await?;
+        Ok(created_inventory)
+    }
+}
+impl<'a> RepositoryCreateTrx<PlayerInventoryFinalModel, CreatePlayerInventorySchema> for PlayersInventoriesRepository<'a> {
+    async fn create_trx<'b>(&self, item: &CreatePlayerInventorySchema, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        PlayersInventoriesQueryBuilder::create_query(item).execute(&mut **trx).await?;
+
+        let inventory_uuid = Uuid::parse_str(&item.uuid)?;
+        let created_inventory = self.read_trx(&inventory_uuid, &mut *trx).await?;
+        Ok(created_inventory)
+    }
+}
+impl<'a> RepositoryRead<PlayerInventoryFinalModel> for PlayersInventoriesRepository<'a> {
+    async fn read(&self, uuid: &Uuid) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        let mut trx = self.db_pool.begin().await?;
+        let final_model = self.read_trx(uuid, &mut trx).await?;
+
+        trx.commit().await?;
+
+        Ok(final_model)
+    }
+}
+impl<'a> RepositoryReadTrx<PlayerInventoryFinalModel> for PlayersInventoriesRepository<'a> {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        let model = PlayersInventoriesQueryBuilder::read_query(uuid)
+            .fetch_one(&mut **trx)
+            .await?;
+
+        let slots_models = PlayersInventoriesQueryBuilder::read_slots_query(uuid)
+            .fetch_all(&mut **trx)
+            .await?;
+
+        let final_slots = self.fill_slots(slots_models, trx).await?;
+
+        let final_model = PlayerInventoryFinalModel::new(
+            model.uuid,
+            model.player_uuid,
+            model.gold,
+            final_slots
+        );
+
+        Ok(final_model)
     }
 }
