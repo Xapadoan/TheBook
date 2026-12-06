@@ -40,3 +40,11 @@ pub struct UpdatePlayerInventorySchema {
     pub gold: u32,
     pub items_to_create: Vec<CreatePlayerInventorySlotSchema>,
 }
+impl UpdatePlayerInventorySchema {
+    pub fn new(gold: u32, items_to_create: Vec<CreatePlayerInventorySlotSchema>) -> Self {
+        Self {
+            gold,
+            items_to_create
+        }
+    }
+}

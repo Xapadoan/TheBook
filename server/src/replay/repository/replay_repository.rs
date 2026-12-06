@@ -33,7 +33,7 @@ impl<'a> ReplaysRepository<'a> {
                 let warriors: &mut Vec<Uuid> = map.get_mut(&tournament_uuid).unwrap();
                 warriors.push(warrior_uuid);
             } else {
-                map.insert(tournament_uuid, vec![]);
+                map.insert(tournament_uuid, vec![warrior_uuid]);
             }
         }
 

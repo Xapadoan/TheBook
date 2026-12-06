@@ -1,15 +1,15 @@
-use shared::{
-    equipment::weapon::Weapon,
-    player::Player,
-    random::Random, 
-    warrior::Warrior,
-};
+use shared::player::Player;
 use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
 use uuid::Uuid;
 
 use crate::repository::{
     sql_repository::{
-        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, players_inventories::{CreatePlayerInventorySchema, PlayersInventoriesQueryBuilder, PlayersInventoriesRepository}, query_builder::QueryBuilder, trx_repository::RepositoryCreateTrx, warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsQueryBuilder}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder},
+        players_inventories::{CreatePlayerInventorySchema, PlayersInventoriesRepository},
+        query_builder::QueryBuilder,
+        trx_repository::RepositoryCreateTrx,
+        warriors::{WarriorFinalModel, WarriorsQueryBuilder, WarriorsRepository},
+        weapons::WeaponsQueryBuilder
     },
     RepositoryCreate,
     RepositoryDelete,
@@ -83,23 +83,10 @@ impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> 
             .await?;
         eprintln!("[DEBUG][PlayersRepository.create] Created Player: {}", item.uuid);
 
+        let warrior_repo = WarriorsRepository::new(self.db_pool);
         let mut i = 0;
         while i < 8 {
-            let weapon_schema = CreateWeaponSchema::from(Weapon::random());
-            WeaponsQueryBuilder::create_query(&weapon_schema)
-                .execute(&mut *trx)
-                .await?;
-            let warrior_schema = CreateWarriorSchema::new(
-                Warrior::random(),
-                &item.uuid,
-                &weapon_schema.uuid,
-            );
-            WarriorsQueryBuilder::create_query(&warrior_schema)
-                .execute(&mut *trx)
-                .await?;
-            BodyPartsQueryBuilder::create_entire_body_query(&warrior_schema.uuid)
-                .execute(&mut *trx)
-                .await?;
+            warrior_repo.create_random_trx(&item.uuid, &mut trx).await?;
             i += 1;
         }
         eprintln!("[DEBUG][PlayersRepository.create] Created weapons for player {}", item.uuid);
@@ -116,6 +103,7 @@ impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> 
         Ok(created_player)
     }
 }
+
 impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
     async fn read(&self, uuid: &Uuid) -> Result<Player, RepositoryError> {
         eprintln!("[DEBUG][PlayersRepository.read] Begin Transaction");
@@ -131,12 +119,16 @@ impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
         eprintln!("[DEBUG][PlayersRepository.read] Found warriors models for player {}", player.uuid);
 
         let mut warriors_models = vec![];
-        eprintln!("[WARN] Should use try_join to execute convert warriors");
         for warrior in warriors.into_iter() {
-            let weapon_uuid = Uuid::parse_str(warrior.weapon_uuid.as_ref().unwrap())?;
-            let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
+            let weapon = if let Some(uuid_as_string) = warrior.weapon_uuid.as_ref() {
+                let weapon_uuid = Uuid::parse_str(uuid_as_string)?;
+                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
                 .fetch_one(&mut *trx)
                 .await?;
+                Some(weapon)
+            } else {
+                None
+            };
 
             let warrior_uuid = Uuid::parse_str(&warrior.uuid)?;
             let body_parts = BodyPartsQueryBuilder::read_entire_body_query(&warrior_uuid)
@@ -148,7 +140,7 @@ impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
                 .collect();
             let warrior = WarriorFinalModel::new(
                 warrior,
-                Some(weapon),
+                weapon,
                 body_parts,
             );
             warriors_models.push(warrior);
@@ -170,6 +162,7 @@ impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
         Ok(player)
     }
 }
+
 impl<'a> RepositoryDelete for PlayersRepository<'a> {
     async fn delete(&self, uuid: &Uuid) -> Result<(), RepositoryError> {
         PlayersQueryBuilder::delete_query(uuid)

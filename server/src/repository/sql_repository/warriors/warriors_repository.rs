@@ -1,15 +1,11 @@
-use shared::{equipment::weapon::OptionalMutableWeapon, random::Random, unique_entity::UniqueEntity, warrior::Warrior};
+use shared::{equipment::weapon::{OptionalMutableWeapon, Weapon}, random::Random, unique_entity::UniqueEntity, warrior::{self, Warrior}};
 use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
 use uuid::Uuid;
 
 use crate::repository::{
-    sql_repository::{
+    RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, RepositoryUpdate, sql_repository::{
         body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
     },
-    RepositoryCreate,
-    RepositoryError,
-    RepositoryRead,
-    RepositoryUpdate,
 };
 
 use super::{CreateWarriorSchema, UpdateWarriorSchema, WarriorFinalModel, WarriorModel};
@@ -140,28 +136,32 @@ impl<'a> WarriorsRepository<'a> {
     pub async fn create_random(&self, player_uuid: &Uuid) -> Result<Warrior, RepositoryError> {
         let mut trx = self.db_pool.begin().await?;
 
-        let mut warrior = Warrior::random();
-        let weapon = warrior.weapon_mut().take();
-        let warrior_schema = CreateWarriorSchema::new(
-            warrior,
-            player_uuid,
-            weapon.as_ref().unwrap().uuid(),
-        );
-        let weapon_schema = CreateWeaponSchema::from(weapon.unwrap());
-
-        WeaponsQueryBuilder::create_query(&weapon_schema)
-            .execute(&mut *trx)
-            .await?;
-        BodyPartsQueryBuilder::create_entire_body_query(&warrior_schema.uuid)
-            .execute(&mut *trx)
-            .await?;
-        WarriorsQueryBuilder::create_query(&warrior_schema)
-            .execute(&mut *trx)
-            .await?;
+        let warrior = self.create_random_trx(player_uuid, &mut trx).await?;
         trx.commit().await?;
 
-        let warrior = self.read(&warrior_schema.uuid).await?;
+        let warrior = Warrior::try_from(warrior)?;
         Ok(warrior)
+    }
+
+    pub async fn create_random_trx<'b>(&self, player_uuid: &Uuid, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+        let weapon_schema = CreateWeaponSchema::from(Weapon::random());
+        WeaponsQueryBuilder::create_query(&weapon_schema)
+            .execute(&mut **trx)
+            .await?;
+
+        let warrior_schema = CreateWarriorSchema::new(
+            Warrior::random(),
+            player_uuid,
+            &weapon_schema.uuid,
+        );
+        WarriorsQueryBuilder::create_query(&warrior_schema)
+            .execute(&mut **trx)
+            .await?;
+        BodyPartsQueryBuilder::create_entire_body_query(&warrior_schema.uuid)
+                .execute(&mut **trx)
+                .await?;
+        
+        self.read_trx(&warrior_schema.uuid, trx).await
     }
 }
 
@@ -175,9 +175,8 @@ impl<'a> RepositoryCreate<Warrior, CreateWarriorSchema> for WarriorsRepository<'
             .execute(&mut *trx)
             .await?;
         trx.commit().await?;
-        let created_warrior = self.read(&item.uuid).await?;
-
-        Ok(created_warrior)
+        
+        self.read(&item.uuid).await
     }
 }
 impl<'a> RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema> for WarriorsRepository<'a> {
@@ -189,8 +188,7 @@ impl<'a> RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema> for Warrior
             .execute(&mut **trx)
             .await?;
 
-        let model = self.read_trx(&item.uuid, trx).await?;
-        Ok(model)
+        self.read_trx(&item.uuid, trx).await
     }
 }
 impl<'a> RepositoryRead<Warrior> for WarriorsRepository<'a> {
@@ -239,5 +237,12 @@ impl<'a> RepositoryUpdate<Warrior, UpdateWarriorSchema> for WarriorsRepository<'
 
         let updated_warrior = self.read(uuid).await?;
         Ok(updated_warrior)
+    }
+}
+impl<'a> RepositoryDelete for WarriorsRepository<'a> {
+    async fn delete(&self, uuid: &Uuid) -> Result<(), RepositoryError> {
+        WarriorsQueryBuilder::delete_query(uuid).execute(self.db_pool).await?;
+
+        Ok(())
     }
 }

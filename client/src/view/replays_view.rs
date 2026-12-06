@@ -20,7 +20,6 @@ pub fn replays_view(session: &Session) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
     let player: Player = fetcher.get("/player")?;
     let mut map: HashMap<Uuid, Vec<Uuid>> = fetcher.get("/player/tournaments/new-replays")?;
-    eprintln!("[DEBUG][replays_view] New Replays:\n{:?}", map);
     for (tournament_uuid, warrior_uuids) in map.iter_mut() {
         let tournament_replay: Tournament = fetcher.get(
             format!("/replays/{}", tournament_uuid.to_string()).as_str()
@@ -31,7 +30,7 @@ pub fn replays_view(session: &Session) -> Result<(), ViewError> {
             warrior_uuids.len(),
         ))?;
         if !show_replay {
-            return Ok(());
+            continue;
         }
 
         let mut warriors: Vec<&Warrior> = player.warriors()
@@ -113,13 +112,13 @@ fn replace_dead_warriors(session: &Session) -> Result<(), ViewError> {
     let player: Player = fetcher.get("/player")?;
     for warrior in player.warriors() {
         if warrior.is_dead() {
+            fetcher.delete::<()>(
+                format!("/player/warriors/{}", warrior.uuid().to_string()).as_str()
+            )?;
             println!(
                 "{} died during the last tournament, all his items have been sent to your inventory",
                 warrior.name(),
             );
-            fetcher.delete::<()>(
-                format!("/player/warriors/{}", warrior.uuid().to_string()).as_str()
-            )?;
             let new_warrior: Warrior = fetcher.post("/player/warriors/random", ())?;
             println!("{} will join your team", new_warrior.name());
         }
