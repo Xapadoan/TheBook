@@ -25,7 +25,7 @@ impl BodyPartsQueryBuilder {
             (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?),\
             (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?),\
             (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?),\
-            (?, ?, ?), (?, ?, ?), (?, ?, ?)",
+            (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?), (?, ?, ?)",
             schemas[0].uuid.to_string(), schemas[0].warrior_uuid.to_string(), schemas[0].kind.to_string(),
             schemas[1].uuid.to_string(), schemas[1].warrior_uuid.to_string(), schemas[1].kind.to_string(),
             schemas[2].uuid.to_string(), schemas[2].warrior_uuid.to_string(), schemas[2].kind.to_string(),
@@ -51,6 +51,8 @@ impl BodyPartsQueryBuilder {
             schemas[20].uuid.to_string(), schemas[20].warrior_uuid.to_string(), schemas[20].kind.to_string(),
             schemas[21].uuid.to_string(), schemas[21].warrior_uuid.to_string(), schemas[21].kind.to_string(),
             schemas[22].uuid.to_string(), schemas[22].warrior_uuid.to_string(), schemas[22].kind.to_string(),
+            schemas[23].uuid.to_string(), schemas[23].warrior_uuid.to_string(), schemas[23].kind.to_string(),
+            schemas[24].uuid.to_string(), schemas[24].warrior_uuid.to_string(), schemas[24].kind.to_string(),
         )
     }
 

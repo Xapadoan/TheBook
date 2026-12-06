@@ -16,10 +16,11 @@ use crate::show::ShowWarriorFightReplay;
 
 use super::view_error::ViewError;
 
-pub fn returning_warriors(session: &Session) -> Result<(), ViewError> {
+pub fn replays_view(session: &Session) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
     let player: Player = fetcher.get("/player")?;
     let mut map: HashMap<Uuid, Vec<Uuid>> = fetcher.get("/player/tournaments/new-replays")?;
+    eprintln!("[DEBUG][replays_view] New Replays:\n{:?}", map);
     for (tournament_uuid, warrior_uuids) in map.iter_mut() {
         let tournament_replay: Tournament = fetcher.get(
             format!("/replays/{}", tournament_uuid.to_string()).as_str()

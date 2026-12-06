@@ -1,4 +1,4 @@
-FROM rust:bullseye
+FROM rust:latest
 
 RUN apt update && apt upgrade -y
 RUN apt install cron -y

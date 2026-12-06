@@ -35,6 +35,10 @@ pub mod replay {
     pub use tournament_replay::{TournamentReplayBuilder, TournamentReplayBuilderError};
     mod round_replay;
     pub use round_replay::{RoundReplayBuilder, RoundReplayBuilderError};
+    pub mod repository {
+        mod replay_repository;
+        pub use replay_repository::ReplaysRepository;
+    }
 }
 
 mod http {

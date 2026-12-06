@@ -7,7 +7,7 @@ use crate::prompt::select_with_keys;
 use super::{
     shop_view,
     register_to_tournament,
-    returning_warriors,
+    replays_view,
     warriors_view::warriors_view,
     ViewError,
 };
@@ -48,7 +48,7 @@ pub fn main_view(session: &Session) -> Result<(), ViewError> {
             Some(c) => {
                 match c {
                     MainViewChoice::ManageTournaments => {
-                        returning_warriors(session)?;
+                        replays_view(session)?;
                         register_to_tournament(session)?;
                     },
                     MainViewChoice::ManageWarriors => {

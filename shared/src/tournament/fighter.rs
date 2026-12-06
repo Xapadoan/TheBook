@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use uuid::Uuid;
 
 use crate::assault::attack_attempt::{AttackAttempt, AttackThreshold};
@@ -88,7 +90,11 @@ impl From<&Warrior> for Fighter {
             duration_damages: warrior.duration_damages().clone(),
             stats: warrior.stats().clone(),
             is_unconscious: warrior.is_unconscious(),
-            inventory: Inventory::new(),
+            inventory: Inventory::new(
+                Uuid::new_v4(),
+                0,
+                HashMap::new()
+            ),
         }
     }
 }

@@ -19,8 +19,8 @@ mod fetcher;
 mod view {
     mod view_error;
     pub use view_error::ViewError;
-    mod finished_tournaments;
-    pub use finished_tournaments::returning_warriors;
+    mod replays_view;
+    pub use replays_view::replays_view;
     mod player_auth;
     pub use player_auth::authenticate_player;
     mod register_to_tournament;

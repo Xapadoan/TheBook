@@ -308,7 +308,7 @@ pub const ALL_FINGERS: [FingerName; 5] = [
     FingerName::PinkyFinger,
 ];
 
-pub const ALL_BODY_PARTS: [BodyPartKind; 23] = [
+pub const ALL_BODY_PARTS: [BodyPartKind; 25] = [
     BodyPartKind::Head,
     BodyPartKind::Eye(BodySide::Left),
     BodyPartKind::Eye(BodySide::Right),
@@ -320,6 +320,8 @@ pub const ALL_BODY_PARTS: [BodyPartKind; 23] = [
     BodyPartKind::Hand(BodySide::Right),
     BodyPartKind::Leg(BodySide::Left),
     BodyPartKind::Leg(BodySide::Right),
+    BodyPartKind::Knee(BodySide::Left),
+    BodyPartKind::Knee(BodySide::Right),
     BodyPartKind::Foot(BodySide::Left),
     BodyPartKind::Foot(BodySide::Right),
     BodyPartKind::Finger(BodySide::Left, FingerName::MiddleFinger),

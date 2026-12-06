@@ -196,7 +196,7 @@ fn level_up_view(session: &Session, warrior: &Warrior) -> Result<(), ViewError> 
         Some(stat) => stat,
         None => return Ok(()),
     };
-    ApiFetcher::new(session).patch(
+    ApiFetcher::new(session).patch::<_, ()>(
         format!("/player/warriors/{}/level-up", warrior.uuid().to_string()).as_str(),
         stat_to_increment.clone(),
     )?;
