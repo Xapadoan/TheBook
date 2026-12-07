@@ -1,49 +1,56 @@
-use axum::{http::StatusCode, Extension, Json};
+use std::sync::Arc;
+
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde_json::{json, Value};
 use shared::{
-    equipment::weapon::{OptionalMutableWeapon, Weapon},
-    inventory::{HasMutableInventory, Item, MutableItems},
-    player::Player,
-    unique_entity::UniqueEntity,
-    warrior::Warrior,
+    equipment::weapon::{OptionalMutableWeapon, Weapon}, inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap}, player::Player, unique_entity::UniqueEntity, warrior::Warrior,
 };
 use uuid::Uuid;
 
 use crate::{
-    repository::{Repository},
-    warrior::WarriorManager,
+    http::app::AppState,
+    repository::{
+        RepositoryUpdate,
+        sql_repository::{
+            players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema},
+            warriors::{UpdateWarriorSchema, WarriorsRepository}
+        }
+    },
 };
 
 pub async fn replace_weapon(
+    State(state): State<Arc<AppState>>,
     Extension(mut player): Extension<Player>,
     Extension(mut warrior): Extension<Warrior>,
     Json(inventory_slot): Json<Uuid>,
 ) -> Result<Json<Value>, StatusCode> {
-    panic!("Not implemented")
-    // let new_weapon = take_weapon_from_player(&mut player, &inventory_slot);
-    // if let None = new_weapon { return Err(StatusCode::NOT_FOUND); }
-    // let new_weapon = new_weapon.unwrap();
-    // let old_weapon = warrior.replace_weapon(new_weapon);
-    // if let Some(weapon) = old_weapon {
-    //     player.inventory_mut().add_item(Item::Weapon(weapon));
-    // }
-    // let player_repo = PlayersRepository::build();
-    // if player_repo.is_err() {
-    //     return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    // }
-    // let player_repo = player_repo.unwrap();
-    // if player_repo.update(player.uuid(), &player).is_err() {
-    //     return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    // }
-    // let warrior_manager = WarriorManager::build();
-    // if warrior_manager.is_err() {
-    //     return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    // }
-    // let warrior_manager = warrior_manager.unwrap();
-    // if warrior_manager.save(&warrior).await.is_err() {
-    //     return Err(StatusCode::INTERNAL_SERVER_ERROR);
-    // }
-    // Ok(Json(json!(())))
+    let new_weapon = take_weapon_from_player(&mut player, &inventory_slot);
+    if let None = new_weapon { return Err(StatusCode::NOT_FOUND); }
+    let new_weapon = new_weapon.unwrap();
+    let mut items_to_create = vec![];
+    if let Some(old_weapon) = warrior.replace_weapon(new_weapon) {
+        items_to_create.push(CreatePlayerInventorySlotSchema::from_item(player.inventory().uuid(), &Item::Weapon(old_weapon)));
+    }
+    let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
+    let update_inventory_schema = UpdatePlayerInventorySchema::new(
+        player.inventory().gold(),
+        items_to_create,
+        vec![inventory_slot]
+    );
+    if let Err(err) = inventory_repo.update_for_player(player.uuid(), update_inventory_schema).await {
+        eprintln!("{err:?}");
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    let warrior_repo = WarriorsRepository::new(state.db_pool());
+    let warrior_uuid = warrior.uuid().clone();
+    let update_warrior_schema = UpdateWarriorSchema::from(warrior);
+    if let Err(err) = warrior_repo.update(&warrior_uuid, &update_warrior_schema).await {
+        eprintln!("{err:?}");
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    Ok(Json(json!(())))
 }
 
 fn take_weapon_from_player(player: &mut Player, inventory_slot: &Uuid) -> Option<Weapon> {

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use shared::{
-    inventory::{Inventory, Item, MutableItems},
+    inventory::{Inventory, Item, MutableItemsMap},
     shop::Shop,
 };
 use sqlx::MySqlPool;
@@ -56,10 +56,10 @@ impl<'a> ShopManager<'a> {
             HashMap::new(),
         );
         for protection in all_protections.unwrap().into_iter() {
-            shop_inventory.add_item(Item::Protection(protection.into()));
+            shop_inventory.add_item(Uuid::new_v4(), Item::Protection(protection.into()));
         }
         for weapon in all_weapons.unwrap().into_iter() {
-            shop_inventory.add_item(Item::Weapon(weapon.into()));
+            shop_inventory.add_item(Uuid::new_v4(), Item::Weapon(weapon.into()));
         }
 
         Ok(Shop::new(shop_inventory))

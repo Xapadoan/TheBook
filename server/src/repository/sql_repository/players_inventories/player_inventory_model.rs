@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fmt::Display};
 
-use shared::inventory::{Inventory, InventoryError, InventoryErrorKind, Item, MutableItems};
+use shared::inventory::{Inventory, InventoryError, InventoryErrorKind, Item, MutableItemsMap};
 use uuid::Uuid;
 
 use crate::repository::sql_repository::{protections::ProtectionModel, weapons::WeaponModel};
@@ -109,13 +109,18 @@ impl TryFrom<PlayerInventoryFinalModel> for Inventory {
         value.slots_models
             .into_iter()
             .filter_map(|slot| {
+                let uuid = Uuid::parse_str(&slot.uuid);
+                if let Err(err) = uuid {
+                    eprintln!("[ERROR]: {err:?}");
+                    return None;
+                }
                 match Item::try_from(slot) {
-                    Ok(i) => Some(i),
+                    Ok(i) => Some((uuid.unwrap(), i)),
                     _ => None
                 }
             })
-            .for_each(|item| {
-                inventory.add_item(item);
+            .for_each(|(uuid, item)| {
+                inventory.add_item(uuid.clone(), item);
             });
 
         Ok(inventory)

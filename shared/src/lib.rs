@@ -137,7 +137,7 @@ pub mod inventory {
     mod error;
     pub use error::{InventoryError, InventoryErrorKind};
     mod item;
-    pub use item::{Item, MutableItems};
+    pub use item::{Item, MutableItemsMap};
     mod gold_value;
     pub use gold_value::GoldValue;
 }

@@ -2,7 +2,7 @@ use axum::{http::StatusCode, Extension, Json};
 use serde_json::{json, Value};
 use shared::{
     equipment::protection::Protection,
-    inventory::{HasMutableInventory, Item, MutableItems},
+    inventory::{HasMutableInventory, Item, MutableItemsMap},
     player::Player,
     unique_entity::UniqueEntity,
     warrior::{body::body_part::BodyPartKind, Warrior},

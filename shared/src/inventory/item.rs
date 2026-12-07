@@ -33,7 +33,7 @@ impl TryFrom<Item> for Protection {
     }
 }
 
-pub trait MutableItems {
-    fn add_item(&mut self, item: Item) -> Option<Item>;
+pub trait MutableItemsMap {
+    fn add_item(&mut self, index: Uuid , item: Item) -> Option<Item>;
     fn remove_item(&mut self, index: &Uuid) -> Option<Item>;
 }

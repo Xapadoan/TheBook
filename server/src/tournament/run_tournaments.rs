@@ -99,6 +99,7 @@ where
             players_inventories_repo.update_for_player(&player_uuid, UpdatePlayerInventorySchema {
                 gold: player_inventory.gold() + gains_for_player.gold(),
                 items_to_create: gained_items,
+                items_to_delete: vec![],
             }).await?;
         }
         players_repo.delete(bot_player.uuid()).await?;

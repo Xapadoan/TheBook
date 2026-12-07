@@ -19,7 +19,7 @@ use crate::repository::RepositoryDelete;
 
 pub async fn remove_warrior(
     State(state): State<Arc<AppState>>,
-    Extension(mut player): Extension<Player>,
+    Extension(player): Extension<Player>,
     Extension(mut warrior): Extension<Warrior>,
 ) -> Result<Json<Value>, StatusCode> {
     let protections = warrior.take_protections(PROTECTABLE_BODY_PARTS.iter().collect());
@@ -42,6 +42,7 @@ pub async fn remove_warrior(
     let inventory_scheme = UpdatePlayerInventorySchema::new(
         player.inventory().gold(),
         inventory_slot_schemes,
+        vec![]
     );
     let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
     if inventory_repo.update_for_player(player.uuid(), inventory_scheme).await.is_err() {

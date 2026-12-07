@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::equipment::protection::OptionalMutableProtection;
 use crate::equipment::rupture::{Rupture, RUPTURE_MAX};
-use crate::inventory::{Item, MutableItems};
+use crate::inventory::{Item, MutableItemsMap};
 use crate::warrior::body::body_part::{BodyPartKind, OptionalMutableBodyPart};
 use crate::warrior::body::injury::{Injuries, Injury};
 use crate::temporary_handicap::TemporaryHandicap;
@@ -290,7 +291,7 @@ impl IndividualConsequences {
                 Injury::RightArmSevered |
                 Injury::RightHandSevered => {
                     if let Some(weapon) = victim.weapon_mut().take() {
-                        victim.inventory_mut().add_item(Item::Weapon(weapon));
+                        victim.inventory_mut().add_item(Uuid::new_v4(), Item::Weapon(weapon));
                     }
                 },
                 Injury::LeftArmSevered |
@@ -298,7 +299,7 @@ impl IndividualConsequences {
                     if let Some(weapon) = victim.weapon() {
                         if weapon.is_two_handed() {
                             let lost_weapon = victim.weapon_mut().take().unwrap();
-                            victim.inventory_mut().add_item(Item::Weapon(lost_weapon));
+                            victim.inventory_mut().add_item(Uuid::new_v4(), Item::Weapon(lost_weapon));
                         }
                     }
                 }
@@ -307,7 +308,7 @@ impl IndividualConsequences {
             let severed_parts = victim.body_mut().add_injury(injury.clone());
             for mut part in severed_parts.into_iter() {
                 if let Some(protection) = part.protection_mut().take() {
-                    victim.inventory_mut().add_item(Item::Protection(protection));
+                    victim.inventory_mut().add_item(Uuid::new_v4(), Item::Protection(protection));
                 }
             }
         }
@@ -323,7 +324,7 @@ impl IndividualConsequences {
         }
         if self.drop_weapon {
             if let Some(weapon) = victim.weapon_mut().take() {
-                victim.inventory_mut().add_item(Item::Weapon(weapon));
+                victim.inventory_mut().add_item(Uuid::new_v4(), Item::Weapon(weapon));
             }
         }
         if let Some(rupture_damages) = &self.weapon_damages {

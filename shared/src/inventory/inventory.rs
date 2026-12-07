@@ -1,11 +1,11 @@
-use std::{collections::HashMap, u32};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::unique_entity::UniqueEntity;
+use crate::{inventory::item::MutableItemsMap, unique_entity::UniqueEntity};
 
-use super::item::{Item, MutableItems};
+use super::item::Item;
 
 const INVENTORY_MAX_SLOTS: usize = 32;
 
@@ -58,16 +58,16 @@ impl Inventory {
     // server only
     pub fn join(&mut self, mut inventory: Inventory) {
         self.add_gold(inventory.gold());
-        for (_, item) in inventory.items.drain() {
-            self.add_item(item);
+        for (key, item) in inventory.items.drain() {
+            self.add_item(key, item);
         }
     }
 }
 
-impl MutableItems for Inventory {
-    fn add_item(&mut self, item: Item) -> Option<Item> {
+impl MutableItemsMap for Inventory {
+    fn add_item(&mut self, index: Uuid, item: Item) -> Option<Item> {
         if self.items.len() < INVENTORY_MAX_SLOTS {
-            self.items.insert(Uuid::new_v4(), item);
+            self.items.insert(index, item);
             None
         } else {
             Some(item)

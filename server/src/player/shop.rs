@@ -1,9 +1,9 @@
 use shared::{
-    inventory::{GoldValue, HasInventory, HasMutableInventory, Item, MutableItems}, player::Player, unique_entity::UniqueEntity
+    inventory::{GoldValue, HasInventory, HasMutableInventory, Item, MutableItemsMap}, player::Player,
 };
 use uuid::Uuid;
 
-use crate::{repository::{Repository}, shop::ShopManager};
+use crate::shop::ShopManager;
 
 use super::PlayerAPIError;
 
