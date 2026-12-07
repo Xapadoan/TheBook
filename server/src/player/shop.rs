@@ -23,19 +23,3 @@ pub async fn buy_item(shop_manager: &ShopManager<'_>, player: &mut Player, slot_
         }
     }
 }
-
-pub fn sell_item(player: &mut Player, slot_uuid: &Uuid) -> Result<Option<u32>, PlayerAPIError> {
-    match player.inventory_mut().remove_item(slot_uuid) {
-        None => Ok(None),
-        Some(item) => {
-            panic!("Not implemented")
-            // let value = item.gold_value() * 2 / 3;
-            // dbg!(&value);
-            // player.inventory_mut().add_gold(value);
-            // dbg!(player.inventory().gold());
-            // let repo = PlayerRepository::build()?;
-            // repo.update(player.uuid(), &player)?;
-            // Ok(Some(value))
-        },
-    }
-}

@@ -89,7 +89,7 @@ fn sell_items_view(session: &Session) -> Result<(), ViewError> {
             },
         )? {
             Some((id, _)) => {
-                fetcher.patch::<(), Player>(
+                fetcher.patch::<(), ()>(
                     format!("/player/sell-item/{}", id.to_string()).as_str(),
                     (),
                 )?;

@@ -1,10 +1,5 @@
 use sqlx::{
-    mysql::{MySqlArguments, MySqlRow},
-    query::{Map, Query},
-    query_builder::QueryBuilder as SQLXQueryBuilder,
-    MySql,
-    Pool,
-    Transaction
+    Execute, MySql, Pool, Transaction, mysql::{MySqlArguments, MySqlRow}, query::{Map, Query}, query_builder::QueryBuilder as SQLXQueryBuilder
 };
 use uuid::Uuid;
 
@@ -192,6 +187,20 @@ impl<'a> PlayersInventoriesRepository<'a> {
             });
 
             query.build().execute(&mut * trx).await?;
+        }
+
+        if item.items_to_delete.len() > 0 {
+            let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("DELETE FROM player_inventory_slots WHERE uuid IN (");
+            let mut separated = query.separated(", ");
+            for slot in item.items_to_delete.into_iter() {
+                println!("[==] {slot}");
+                separated.push_bind(slot.to_string());
+            }
+            separated.push_unseparated(")");
+
+            let q = query.build();
+            println!("Query: {}", q.sql());
+            q.execute(&mut *trx).await?;
         }
         trx.commit().await?;
 

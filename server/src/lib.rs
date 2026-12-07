@@ -21,7 +21,7 @@ mod player {
     mod tournaments;
     // pub use tournaments::register_contestant;
     mod shop;
-    pub use shop::{buy_item, sell_item};
+    pub use shop::{buy_item};
     mod manager;
     pub use manager::PlayerManager;
 }
