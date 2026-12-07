@@ -172,11 +172,11 @@ pub mod repository {
         }
         pub mod tournaments {
             mod tournament_model;
-            pub use tournament_model::{TournamentModel, TournamentFinalModel};
+            pub use tournament_model::{TournamentModel, TournamentFinalModel, TournamentWarriorModel};
             mod tournament_schemas;
             pub use tournament_schemas::{CreateTournamentSchema, UpdateTournamentSchema};
             mod tournaments_repository;
-            pub use tournaments_repository::TournamentsRepository;
+            pub use tournaments_repository::{TournamentsRepository, TournamentSearchParams};
         }
         pub mod tournaments_warriors {
             mod tournament_warrior_model;

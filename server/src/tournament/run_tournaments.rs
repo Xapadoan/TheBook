@@ -14,7 +14,14 @@ use uuid::Uuid;
 
 use crate::{
     repository::{
+        RepositoryCreate,
+        RepositoryDelete,
+        RepositoryList,
+        RepositoryRead,
+        RepositoryUpdate,
         sql_repository::{
+            QueryBuilder,
+            RepositoryCreateTrx,
             players::{CreatePlayerSchema, PlayersQueryBuilder},
             players_inventories::{
                 CreatePlayerInventorySchema,
@@ -23,19 +30,12 @@ use crate::{
                 PlayersInventoriesRepository,
                 UpdatePlayerInventorySchema
             },
-            tournaments::UpdateTournamentSchema,
+            tournaments::{TournamentSearchParams, UpdateTournamentSchema},
             tournaments_warriors::TournamentsWarriorsRepository,
             warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsRepository},
-            weapons::{CreateWeaponSchema, WeaponsQueryBuilder},
-            QueryBuilder, RepositoryCreateTrx
-        },
-        RepositoryCreate,
-        RepositoryDelete,
-        RepositoryList,
-        RepositoryRead,
-        RepositoryUpdate
-    }, tournament::{auto_tournament::AutoTournament, bot_player_builder::BotPlayerBuilder},
-    warrior::WarriorManager
+            weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+        }
+    }, tournament::{auto_tournament::AutoTournament, bot_player_builder::BotPlayerBuilder}, warrior::WarriorManager
 };
 
 use super::manager::TournamentManagerError;
@@ -48,7 +48,7 @@ pub async fn run_tournaments<'a, T, P>(
     db_pool: &Pool<MySql>,
 ) -> Result<(), TournamentManagerError>
 where
-    T: RepositoryList<Tournament> +
+    T: RepositoryList<Tournament, TournamentSearchParams> +
         RepositoryUpdate<Tournament, UpdateTournamentSchema>,
     P: RepositoryCreate<Player, CreatePlayerSchema> +
         RepositoryRead<Player> +
@@ -57,7 +57,7 @@ where
     let warriors_repo = WarriorsRepository::new(db_pool);
 
     let warriors_manager = WarriorManager::new(&warriors_repo);
-    let mut available_tournaments = tournaments_repo.list().await?;
+    let mut available_tournaments = tournaments_repo.list(&TournamentSearchParams { already_started: false }).await?;
     for tournament in available_tournaments.iter_mut() {
         eprintln!("[DEBUG] Running tournament {} ({})", tournament.name(), tournament.uuid().to_string());
         let contestants = tournaments_warriors_repo.list_contestants(tournament.uuid())

@@ -1,12 +1,29 @@
 use std::collections::HashMap;
 
 use shared::tournament::Tournament;
-use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
+use sqlx::{FromRow, MySql, Pool, QueryBuilder as SQLXQueryBuilder, mysql::MySqlArguments, query::{Map, Query}};
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::QueryBuilder, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead, RepositoryUpdate};
+use crate::repository::{
+    RepositoryCreate,
+    RepositoryError,
+    RepositoryList,
+    RepositoryRead,
+    RepositoryUpdate,
+    sql_repository::QueryBuilder
+};
 
-use super::{tournament_model::TournamentWarriorModel, CreateTournamentSchema, TournamentFinalModel, TournamentModel, UpdateTournamentSchema};
+use super::{
+    TournamentWarriorModel,
+    CreateTournamentSchema,
+    TournamentFinalModel,
+    TournamentModel,
+    UpdateTournamentSchema
+};
+
+pub struct TournamentSearchParams {
+    pub already_started: bool
+}
 
 pub struct TournamentsQueryBuilder;
 impl QueryBuilder for TournamentsQueryBuilder {
@@ -171,9 +188,16 @@ impl<'a> RepositoryRead<Tournament> for TournamentsRepository<'a> {
         Ok(tournament)
     }
 }
-impl<'a> RepositoryList<Tournament> for TournamentsRepository<'a> {
-    async fn list(&self) -> Result<Vec<Tournament>, RepositoryError> {
-        let tournaments = TournamentsQueryBuilder::list_query()
+impl<'a> RepositoryList<Tournament, TournamentSearchParams> for TournamentsRepository<'a> {
+    async fn list(&self, params: &TournamentSearchParams) -> Result<Vec<Tournament>, RepositoryError> {
+        let mut query_builder: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("SELECT * FROM tournaments WHERE");
+        if params.already_started {
+            query_builder.push(" started_at IS NOT NULL");
+        } else {
+            query_builder.push(" started_at IS NULL");
+        }
+        let tournaments = query_builder.build()
+            .try_map(|row| { TournamentModel::from_row(&row)})
             .fetch_all(self.db_pool)
             .await?;
 

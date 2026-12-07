@@ -9,8 +9,8 @@ pub trait RepositoryCreate<T, K> {
 pub trait RepositoryRead<T> {
     async fn read(&self, uuid: &Uuid) -> Result<T, RepositoryError>;
 }
-pub trait RepositoryList<T> {
-    async fn list(&self) -> Result<Vec<T>, RepositoryError>;
+pub trait RepositoryList<T, K> {
+    async fn list(&self, params: &K) -> Result<Vec<T>, RepositoryError>;
 }
 pub trait RepositoryUpdate<T, K> {
     async fn update(&self, uuid: &Uuid, item: &K) -> Result<T, RepositoryError>;
@@ -22,13 +22,14 @@ pub trait RepositoryDelete {
 pub trait Repository:
     RepositoryCreate<Self::Model, Self::CreateSchema> +
     RepositoryRead<Self::Model> +
-    RepositoryList<Self::Model> +
+    RepositoryList<Self::Model, Self::SearchParams> +
     RepositoryUpdate<Self::Model, Self::UpdateSchema> +
     RepositoryDelete
 {
     type Model;
     type CreateSchema;
     type UpdateSchema;
+    type SearchParams;
 
     // async fn list(&self) -> Result<Vec<Self::Model>, RepositoryError>;
     // async fn create(&self, item: &Self::CreateSchema) -> Result<Self::Model, RepositoryError>;

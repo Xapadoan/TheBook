@@ -115,8 +115,8 @@ impl<'a> RepositoryRead<Weapon> for WeaponsRepository<'a> {
         Ok(Weapon::try_from(res)?)
     }
 }
-impl<'a> RepositoryList<<WeaponsQueryBuilder as QueryBuilder>::Model> for WeaponsRepository<'a> {
-    async fn list(&self) -> Result<Vec<<WeaponsQueryBuilder as QueryBuilder>::Model>, RepositoryError> {
+impl<'a> RepositoryList<<WeaponsQueryBuilder as QueryBuilder>::Model, ()> for WeaponsRepository<'a> {
+    async fn list(&self, _: &()) -> Result<Vec<<WeaponsQueryBuilder as QueryBuilder>::Model>, RepositoryError> {
         let res = WeaponsQueryBuilder::list_query()
             .fetch_all(self.pool)
             .await?;

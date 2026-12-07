@@ -20,18 +20,3 @@ impl From<Tournament> for CreateTournamentSchema {
 pub struct UpdateTournamentSchema {
     pub started_at: DateTime<Utc>,
 }
-
-pub struct CreateTournamentPlayerSchema {
-    pub uuid: Uuid,
-    pub tournament_uuid: Uuid,
-    pub player_uuid: Uuid,
-}
-impl CreateTournamentPlayerSchema {
-    pub fn new(tournament_uuid: Uuid, player_uuid: Uuid) -> Self {
-        Self {
-            uuid: Uuid::new_v4(),
-            tournament_uuid,
-            player_uuid,
-        }
-    }
-}

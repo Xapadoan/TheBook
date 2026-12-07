@@ -13,7 +13,7 @@ use shared::unique_entity::UniqueEntity;
 use shared::warrior::{Warrior, WarriorCollection};
 use uuid::Uuid;
 
-use crate::repository::sql_repository::tournaments::CreateTournamentSchema;
+use crate::repository::sql_repository::tournaments::{CreateTournamentSchema, TournamentSearchParams};
 use crate::repository::{FileRepository, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
 use crate::tournament::manager::{TournamentManager, TournamentManagerError};
 
@@ -90,7 +90,7 @@ impl ReplayManager {
     where 
         T: RepositoryCreate<Tournament, CreateTournamentSchema> +
             RepositoryRead<Tournament> +
-            RepositoryList<Tournament>
+            RepositoryList<Tournament, TournamentSearchParams>
     {
         let mut map: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
         for warrior in player.warriors() {
