@@ -1,15 +1,12 @@
 use sqlx::{
-    Execute, MySql, Pool, Transaction, mysql::{MySqlArguments, MySqlRow}, query::{Map, Query}, query_builder::QueryBuilder as SQLXQueryBuilder
+    MySql, Pool, Row, Transaction, mysql::{MySqlArguments, MySqlRow}, query::{self, Map, Query}, query_builder::QueryBuilder as SQLXQueryBuilder
 };
 use uuid::Uuid;
 
 use crate::repository::{
-    sql_repository::{
-        protections::ProtectionsQueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, weapons::WeaponsQueryBuilder, QueryBuilder
-    },
-    RepositoryCreate,
-    RepositoryError,
-    RepositoryRead
+    RepositoryCreate, RepositoryError, RepositoryRead, sql_repository::{
+        QueryBuilder, RepositoryUpdateTrx, players_inventories::PlayerInventoriesSearchParams, protections::ProtectionsQueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx}, weapons::WeaponsQueryBuilder
+    }
 };
 
 use super::{
@@ -115,98 +112,7 @@ impl<'a> PlayersInventoriesRepository<'a> {
     pub fn new(db_pool: &'a Pool<MySql>) -> Self {
         Self { db_pool }
     }
-    pub async fn read_for_player(&self, player_uuid: &Uuid) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Begin Transaction for player {}", player_uuid);
-        let mut trx = self.db_pool.begin().await?;
-        let model = PlayersInventoriesQueryBuilder::read_for_player(player_uuid)
-            .fetch_one(&mut *trx)
-            .await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found inventory model {:?} for player {player_uuid}", model);
 
-        let inventory_uuid = Uuid::parse_str(&model.uuid)?;
-        let slots = PlayersInventoriesQueryBuilder::read_slots_query(&inventory_uuid)
-            .fetch_all(&mut *trx)
-            .await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found slots models for player {player_uuid}");
-
-        let final_slots = self.fill_slots(slots, &mut trx).await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Filled slots for player {player_uuid}");
-
-        trx.commit().await?;
-        
-        let final_model = PlayerInventoryFinalModel::new(
-            model.uuid,
-            model.player_uuid,
-            model.gold,
-            final_slots
-        );
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Converted inventory into usable model for player {player_uuid}");
-
-        Ok(final_model)
-    }
-    pub async fn read_for_player_trx<'b>(&self, player_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Begin Transaction for player {}", player_uuid);
-        let model = PlayersInventoriesQueryBuilder::read_for_player(player_uuid)
-            .fetch_one(&mut **trx)
-            .await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found inventory model {:?} for player {player_uuid}", model);
-
-        let inventory_uuid = Uuid::parse_str(&model.uuid)?;
-        let slots = PlayersInventoriesQueryBuilder::read_slots_query(&inventory_uuid)
-            .fetch_all(&mut **trx)
-            .await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Found slots models for player {player_uuid}");
-
-        let final_slots = self.fill_slots(slots, &mut *trx).await?;
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Filled slots for player {player_uuid}");
-        
-        let final_model = PlayerInventoryFinalModel::new(
-            model.uuid,
-            model.player_uuid,
-            model.gold,
-            final_slots
-        );
-        eprintln!("[DEBUG][PlayersInventoriesRepository.read_for_player] Converted inventory into usable model for player {player_uuid}");
-
-        Ok(final_model)
-    }
-    pub async fn update_for_player(&self, player_uuid: &Uuid, item: UpdatePlayerInventorySchema) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        let mut trx = self.db_pool.begin().await?;
-
-        PlayersInventoriesQueryBuilder::update_player_gold_query(player_uuid, item.gold)
-            .execute(&mut * trx)
-            .await?;
-
-        if item.items_to_create.len() > 0 {
-            let mut query = SQLXQueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid)");
-            query.push_values(item.items_to_create.into_iter(), |mut b, value| {
-                b.push_bind(value.uuid)
-                    .push_bind(value.inventory_uuid)
-                    .push_bind(value.weapon_uuid)
-                    .push_bind(value.protection_uuid);
-            });
-
-            query.build().execute(&mut * trx).await?;
-        }
-
-        if item.items_to_delete.len() > 0 {
-            let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("DELETE FROM player_inventory_slots WHERE uuid IN (");
-            let mut separated = query.separated(", ");
-            for slot in item.items_to_delete.into_iter() {
-                println!("[==] {slot}");
-                separated.push_bind(slot.to_string());
-            }
-            separated.push_unseparated(")");
-
-            let q = query.build();
-            println!("Query: {}", q.sql());
-            q.execute(&mut *trx).await?;
-        }
-        trx.commit().await?;
-
-        let updated_inventory = self.read_for_player(player_uuid).await?;
-        Ok(updated_inventory)
-    }
     async fn fill_slots<'b>(&self, slots_models: Vec<PlayerInventorySlotModel>, trx: &mut Transaction<'b, MySql>) -> Result<Vec<PlayerInventorySlotFinalModel>, RepositoryError> {
         let mut final_slots = vec![];
         for slot in slots_models {
@@ -292,3 +198,72 @@ impl<'a> RepositoryReadTrx<PlayerInventoryFinalModel> for PlayersInventoriesRepo
         Ok(final_model)
     }
 }
+
+impl<'a>RepositoryUpdateTrx<PlayerInventoryFinalModel, UpdatePlayerInventorySchema> for PlayersInventoriesRepository<'a> {
+    async fn update_trx<'b>(&self, uuid: &Uuid, item: &UpdatePlayerInventorySchema, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
+        sqlx::query!(
+            "UPDATE players_inventories SET gold = ? WHERE uuid = ?",
+            item.gold,
+            uuid.to_string(),
+        ).execute(&mut **trx).await?;
+
+        if item.items_to_create.len() > 0 {
+            let mut query = SQLXQueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid)");
+            query.push_values(item.items_to_create.iter(), |mut b, value| {
+                b
+                    .push_bind(value.uuid.clone())
+                    .push_bind(value.inventory_uuid.clone())
+                    .push_bind(value.weapon_uuid.clone())
+                    .push_bind(value.protection_uuid.clone());
+            });
+
+            query.build().execute(&mut **trx).await?;
+        }
+
+        if item.items_to_delete.len() > 0 {
+            let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("DELETE FROM player_inventory_slots WHERE uuid IN (");
+            let mut separated = query.separated(", ");
+            for slot in item.items_to_delete.iter() {
+                separated.push_bind(slot.to_string());
+            }
+            separated.push_unseparated(")");
+
+            query.build().execute(&mut **trx).await?;
+        }
+
+        let updated_inventory = self.read_trx(&uuid, trx).await?;
+        
+        Ok(updated_inventory)
+    }
+}
+
+impl <'a> RepositorySearchTrx<PlayerInventoriesSearchParams> for PlayersInventoriesRepository<'a> {
+    async fn search_trx<'b>(&self, search_params: &PlayerInventoriesSearchParams, trx: &mut Transaction<'b, MySql>) -> Result<Vec<Uuid>, RepositoryError> {
+        println!("[DEBUG][PlayersInventoriesRepository.search_trx] Called with params: {search_params:?}");
+        if !search_params.has_filters() {
+            eprintln!("[WARN][PlayerInventoriesSearchParams.search_trx] search_params has no filters.");
+            return Ok(vec![]);
+        }
+        let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("SELECT (uuid) FROM players_inventories");
+        if !search_params.player_uuids.is_empty() {
+            query.push(" WHERE player_uuid IN (");
+            let mut separated = query.separated(", ");
+            for uuid in search_params.player_uuids.iter() {
+                separated.push_bind(uuid.to_string());
+            }
+            separated.push_unseparated(")");
+        }
+
+        let uuids: Vec<Uuid> = query.build()
+            .try_map(|row| {
+                let u: String = row.try_get("uuid")?;
+                let uuid = Uuid::parse_str(&u)
+                    .map_err(|e| { sqlx::Error::ColumnDecode { index: "uuid".to_string(), source: Box::new(e) } })?;
+                return Ok(uuid);
+            })
+            .fetch_all(&mut **trx)
+            .await?;
+
+        Ok(uuids)
+    }
+} 

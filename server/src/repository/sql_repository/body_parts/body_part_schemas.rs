@@ -1,4 +1,8 @@
-use shared::warrior::body::body_part::BodyPartKind;
+use shared::{
+    equipment::protection::OptionalMutableProtection,
+    unique_entity::UniqueEntity,
+    warrior::body::body_part::{BodyPart, BodyPartKind}
+};
 use uuid::Uuid;
 
 use super::BodyPartKindColumnData;
@@ -18,7 +22,16 @@ impl CreateBodyPartSchema {
     }
 }
 
+#[derive(Debug)]
 pub struct UpdateBodyPartSchema {
     pub is_broken: i8,
     pub protection_uuid: Option<String>,
+}
+impl From<&BodyPart> for UpdateBodyPartSchema {
+    fn from(value: &BodyPart) -> Self {
+        Self {
+            is_broken: value.is_broken() as i8,
+            protection_uuid: value.protection().as_ref().and_then(|p| Some(p.uuid().to_string()))
+        }
+    }
 }

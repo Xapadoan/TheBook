@@ -13,6 +13,7 @@ use shared::warrior::{Warrior};
 
 use crate::http::app::AppState;
 use crate::player::warriors::TakeProtections;
+use crate::repository::sql_repository::RepositoryUpdateTrx;
 use crate::repository::sql_repository::players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema};
 use crate::repository::sql_repository::warriors::WarriorsRepository;
 use crate::repository::RepositoryDelete;
@@ -22,6 +23,12 @@ pub async fn remove_warrior(
     Extension(player): Extension<Player>,
     Extension(mut warrior): Extension<Warrior>,
 ) -> Result<Json<Value>, StatusCode> {
+    let mut trx = state.db_pool().begin().await.map_err(|err| {
+        eprintln!("[ERROR][remove_warrior] Failed to begin transaction:\n{err:?}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+    let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
+
     let protections = warrior.take_protections(PROTECTABLE_BODY_PARTS.iter().collect());
     let mut inventory_slot_schemes:Vec<CreatePlayerInventorySlotSchema> = protections
         .into_iter()
@@ -44,9 +51,14 @@ pub async fn remove_warrior(
         inventory_slot_schemes,
         vec![]
     );
-    let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
-    if inventory_repo.update_for_player(player.uuid(), inventory_scheme).await.is_err() {
+
+    if inventory_repo.update_trx(player.inventory().uuid(), &inventory_scheme, &mut trx).await.is_err() {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    if let Err(err) = trx.commit().await {
+        eprintln!("[ERROR][remove_warrior] Failed to commit transaction:\n{err:?}");
+        return Err(StatusCode::INTERNAL_SERVER_ERROR)
     }
     Ok(Json(json!(())))
 }

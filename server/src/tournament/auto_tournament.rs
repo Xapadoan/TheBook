@@ -6,6 +6,8 @@ use shared::inventory::Inventory;
 use shared::tournament::{Fighter, Tournament, TournamentError};
 use shared::unique_entity::UniqueEntity;
 use shared::warrior::Warrior;
+use shared::warrior::body::HasBody;
+use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 
 use crate::replay::{
@@ -16,12 +18,19 @@ use crate::replay::{
     TournamentReplayBuilder,
     TournamentReplayBuilderError,
 };
+use crate::repository::sql_repository::bodies::{BodyModel, UpdateBodySchema};
 use crate::repository::sql_repository::warriors::UpdateWarriorSchema;
-use crate::repository::{RepositoryError, RepositoryRead, RepositoryUpdate};
+use crate::repository::{RepositoryError, RepositoryRead, RepositoryUpdate, sql_repository::RepositoryUpdateTrx};
 
 use super::fight::{Fight, FightError};
 use super::fight_reward::FightReward;
 
+/**
+ * TODO: This is super weird, we should just make a new struct TournamentAutoRunner
+ * and make it implement the functions in AutoTournament trait.
+ * 
+ * It could store a single transaction.
+ */
 
 impl From<RepositoryError> for TournamentError {
     fn from(value: RepositoryError) -> Self {
@@ -55,8 +64,10 @@ impl From<TournamentReplayBuilderError> for TournamentError {
 
 pub trait AutoTournament {
     fn gen_random_pairs(&mut self, remaining_contestants_ids: &mut Vec<Uuid>) -> Vec<(Uuid, Uuid)>;
-    async fn auto<W>(&mut self, warriors_repo: &W) -> Result<(), TournamentError>
-    where W: RepositoryRead<Warrior> + RepositoryUpdate<Warrior, UpdateWarriorSchema>;
+    async fn auto<'a, W, B>(&mut self, warriors_repo: &W, bodies_repo: &B, trx: &mut Transaction<'a, MySql>) -> Result<(), TournamentError>
+        where
+            W: RepositoryRead<Warrior> + RepositoryUpdate<Warrior, UpdateWarriorSchema>,
+            B: RepositoryUpdateTrx<BodyModel, UpdateBodySchema>;
 }
 
 impl AutoTournament for Tournament {
@@ -79,10 +90,11 @@ impl AutoTournament for Tournament {
         pairs
     }
 
-    async fn auto<W>(&mut self, warriors_repo: &W) -> Result<(), TournamentError>
+    async fn auto<'a, W, B>(&mut self, warriors_repo: &W, bodies_repo: &B, trx: &mut Transaction<'a, MySql>) -> Result<(), TournamentError>
     where
         W: RepositoryRead<Warrior> +
             RepositoryUpdate<Warrior, UpdateWarriorSchema>,
+        B: RepositoryUpdateTrx<BodyModel, UpdateBodySchema>
     {
         eprintln!("[DEBUG] Starting tournament {}", self.uuid());
         let tournament_replay_builder = TournamentReplayBuilder::build(self.uuid())?;
@@ -127,10 +139,23 @@ impl AutoTournament for Tournament {
                     }
                     remaining_contestants_ids.push(winner_uuid.clone())
                 }
+                // Should move this to a private method
+                println!("[DEBUG][AutoTournament.auto] saving warrior {warrior1:?}");
                 self.add_to_contestant_inventory(warrior1.uuid(), inventory1);
+                let warrior1_body_update_scheme = UpdateBodySchema::from(warrior1.body());
+                println!("[DEBUG][AutoTournament.auto] using schema {warrior1_body_update_scheme:?}");
+                bodies_repo.update_trx(warrior1.uuid(), &warrior1_body_update_scheme, trx).await?;
+                let update_1 = UpdateWarriorSchema::from(&warrior1);
+                warriors_repo.update(&warrior1.uuid().clone(), &update_1).await?;
+
+                println!("[DEBUG][AutoTournament.auto] saving warrior {warrior2:?}");
                 self.add_to_contestant_inventory(warrior2.uuid(), inventory2);
-                warriors_repo.update(&warrior1.uuid().clone(), &UpdateWarriorSchema::from(warrior1)).await?;
-                warriors_repo.update(&warrior2.uuid().clone(), &UpdateWarriorSchema::from(warrior2)).await?;
+                let warrior2_body_update_scheme = UpdateBodySchema::from(warrior2.body());
+                println!("[DEBUG][AutoTournament.auto] using schema {warrior2_body_update_scheme:?}");
+                bodies_repo.update_trx(warrior2.uuid(), &warrior2_body_update_scheme, trx).await?;
+                let update_2 = UpdateWarriorSchema::from(&warrior2);
+                warriors_repo.update(&warrior2.uuid().clone(), &update_2).await?;
+
                 round_replay_builder.push_summary(result);
             }
             round_replay_builder.write_summaries()?;

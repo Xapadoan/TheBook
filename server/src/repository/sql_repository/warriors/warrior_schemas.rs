@@ -33,6 +33,7 @@ impl CreateWarriorSchema {
     }
 }
 
+#[derive(Debug)]
 pub struct UpdateWarriorSchema {
     pub current_health: u8,
     pub max_health: u8,
@@ -78,8 +79,8 @@ impl UpdateWarriorSchema {
         }
     }
 }
-impl From<Warrior> for UpdateWarriorSchema {
-    fn from(value: Warrior) -> Self {
+impl From<&Warrior> for UpdateWarriorSchema {
+    fn from(value: &Warrior) -> Self {
         let tournament_uuid = match value.current_tournament() {
             Some(uuid) => Some(uuid.to_string()),
             None => None,

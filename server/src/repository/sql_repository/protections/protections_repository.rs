@@ -5,7 +5,13 @@ use sqlx::{
 };
 use uuid::Uuid;
 
-use crate::repository::sql_repository::query_builder::QueryBuilder;
+use crate::repository::{
+    RepositoryError,
+    sql_repository::{
+        query_builder::QueryBuilder,
+        trx_repository::RepositoryReadTrx
+    }
+};
 
 use super::{CreateProtectionSchema, ProtectionModel, UpdateProtectionSchema};
 
@@ -71,5 +77,24 @@ impl QueryBuilder for ProtectionsQueryBuilder {
             "DELETE FROM protections WHERE uuid = ?",
             uuid.to_string(),
         )
+    }
+}
+
+pub struct ProtectionsRepository;
+impl ProtectionsRepository {
+    pub fn new() -> Self {
+        Self {}
+    }
+}
+
+impl RepositoryReadTrx<ProtectionModel> for ProtectionsRepository {
+    async fn read_trx<'a>(&self, uuid: &Uuid, trx: &mut sqlx::Transaction<'a, MySql>) -> Result<ProtectionModel, RepositoryError> {
+        let protection = sqlx::query_as!(
+			ProtectionModel,
+			"SELECT * FROM protections WHERE uuid = ? LIMIT 1",
+			&uuid.to_string()
+		).fetch_one(&mut **trx).await?;
+
+		Ok(protection)
     }
 }

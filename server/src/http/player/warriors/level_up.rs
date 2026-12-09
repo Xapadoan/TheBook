@@ -26,7 +26,7 @@ pub async fn level_up(
         return Err(StatusCode::CONFLICT)
     }
     let uuid = warrior.uuid().clone();
-    let schema = UpdateWarriorSchema::from(warrior);
+    let schema = UpdateWarriorSchema::from(&warrior);
     let repo = WarriorsRepository::new(state.db_pool());
     if repo.update(&uuid, &schema).await.is_err() {
         return Err(StatusCode::INTERNAL_SERVER_ERROR)

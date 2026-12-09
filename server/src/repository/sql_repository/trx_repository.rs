@@ -11,15 +11,27 @@ pub trait RepositoryCreateTrx<T, K> {
 pub trait RepositoryReadTrx<T> {
     fn read_trx<'a>(&self, uuid: &Uuid, trx: &mut Transaction<'a, MySql>) -> impl Future<Output = Result<T, RepositoryError>> + Send;
 }
+pub trait RepositoryUpdateTrx<T, K> {
+    fn update_trx<'a>(&self, uuid: &Uuid, item: &K, trx: &mut Transaction<'a, MySql>) -> impl Future<Output = Result<T, RepositoryError>> + Send;
+}
+
+pub trait RepositorySearchTrx<T> {
+    fn search_trx<'a>(&self, search_params: &T, trx: &mut Transaction<'a, MySql>) -> impl Future<Output = Result<Vec<Uuid>, RepositoryError>> + Send;
+}
+
+pub trait RepositoryDeleteTrx {
+    fn delete_trx<'a>(&self, uuid: &Uuid, trx: &mut Transaction<'a, MySql>) -> impl Future<Output = Result<(), RepositoryError>> + Send;
+}
+
 pub trait TrxRepository:
+    RepositoryUpdateTrx<Self::Model, Self::UpdateSchema> +
     RepositoryCreateTrx<Self::Model, Self::CreateSchema> +
-    RepositoryReadTrx<Self::Model>
+    RepositoryReadTrx<Self::Model> +
+    RepositorySearchTrx<Self::SearchParams> +
+    RepositoryDeleteTrx
 {
     type Model;
     type CreateSchema;
     type UpdateSchema;
-
-    async fn list_trx<'a>(&self, trx: Transaction<'a, MySql>) -> Result<Vec<Self::Model>, RepositoryError>;
-    async fn update_trx<'a>(&mut self, uuid: &Uuid, item: &Self::UpdateSchema, trx: Transaction<'a, MySql>) -> Result<Self::Model, RepositoryError>;
-    async fn delete_trx<'a>(&mut self, uuid: &Uuid, trx: Transaction<'a, MySql>) -> Result<(), RepositoryError>;
+    type SearchParams;
 }

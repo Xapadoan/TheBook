@@ -8,12 +8,9 @@ use shared::{
 use uuid::Uuid;
 
 use crate::{
-    http::app::AppState,
-    repository::{
-        RepositoryUpdate,
-        sql_repository::{
-            players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema},
-            warriors::{UpdateWarriorSchema, WarriorsRepository}
+    http::app::AppState, repository::{
+        RepositoryUpdate, sql_repository::{
+            RepositoryUpdateTrx, players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema}, warriors::{UpdateWarriorSchema, WarriorsRepository}
         }
     },
 };
@@ -24,6 +21,10 @@ pub async fn replace_weapon(
     Extension(mut warrior): Extension<Warrior>,
     Json(inventory_slot): Json<Uuid>,
 ) -> Result<Json<Value>, StatusCode> {
+    let mut trx = state.db_pool().begin().await.map_err(|err| {
+        eprintln!("[ERROR][replace_weapon] Failed to start transaction:\n{err:?}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
     let new_weapon = take_weapon_from_player(&mut player, &inventory_slot);
     if let None = new_weapon { return Err(StatusCode::NOT_FOUND); }
     let new_weapon = new_weapon.unwrap();
@@ -37,14 +38,14 @@ pub async fn replace_weapon(
         items_to_create,
         vec![inventory_slot]
     );
-    if let Err(err) = inventory_repo.update_for_player(player.uuid(), update_inventory_schema).await {
+    if let Err(err) = inventory_repo.update_trx(player.inventory().uuid(), &update_inventory_schema, &mut trx).await {
         eprintln!("{err:?}");
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 
     let warrior_repo = WarriorsRepository::new(state.db_pool());
     let warrior_uuid = warrior.uuid().clone();
-    let update_warrior_schema = UpdateWarriorSchema::from(warrior);
+    let update_warrior_schema = UpdateWarriorSchema::from(&warrior);
     if let Err(err) = warrior_repo.update(&warrior_uuid, &update_warrior_schema).await {
         eprintln!("{err:?}");
         return Err(StatusCode::INTERNAL_SERVER_ERROR);

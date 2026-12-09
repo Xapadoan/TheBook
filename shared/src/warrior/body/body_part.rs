@@ -1,5 +1,6 @@
 use rand::Rng;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::equipment::protection::{CanWearProtection, OptionalMutableProtection, Protection, ProtectionKind};
 use crate::random::Random;
@@ -62,12 +63,16 @@ pub trait OptionalMutableBodyPart: OptionalBodyPart {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct BodyPart {
+    uuid: Uuid,
     kind: BodyPartKind,
     protection: Option<Protection>,
     is_broken: bool,
 }
 
 impl BodyPart {
+    pub fn uuid(&self) -> &Uuid {
+        &self.uuid
+    }
     pub fn kind(&self) -> &BodyPartKind {
         &self.kind
     }
@@ -76,8 +81,9 @@ impl BodyPart {
         self.is_broken
     }
 
-    pub fn new(kind: BodyPartKind) -> Self {
+    pub fn new(uuid: Uuid, kind: BodyPartKind) -> Self {
         Self {
+            uuid,
             kind,
             protection: None,
             is_broken: false,

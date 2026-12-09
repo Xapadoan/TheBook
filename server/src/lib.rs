@@ -19,7 +19,6 @@ mod player {
     mod error;
     pub use error::PlayerAPIError;
     mod tournaments;
-    // pub use tournaments::register_contestant;
     mod shop;
     pub use shop::{buy_item};
     mod manager;
@@ -126,7 +125,7 @@ pub mod repository {
     pub use file_repository::FileRepository;
     pub mod sql_repository {
         mod trx_repository;
-        pub use trx_repository::{TrxRepository, RepositoryCreateTrx};
+        pub use trx_repository::{TrxRepository, RepositoryCreateTrx, RepositoryUpdateTrx, RepositoryReadTrx, RepositorySearchTrx};
         // Should remove and expose only top level repos
         mod query_builder;
         pub use query_builder::QueryBuilder;
@@ -144,7 +143,15 @@ pub mod repository {
             mod protection_schemas;
             pub use protection_schemas::{CreateProtectionSchema, UpdateProtectionSchema};
             mod protections_repository;
-            pub use protections_repository::ProtectionsQueryBuilder;
+            pub use protections_repository::{ProtectionsRepository, ProtectionsQueryBuilder};
+        }
+        pub mod bodies {
+            mod body_model;
+            pub use body_model::BodyModel;
+            mod body_schemas;
+            pub use body_schemas::UpdateBodySchema;
+            mod bodies_repository;
+            pub use bodies_repository::BodiesRepository;
         }
         pub mod body_parts {
             mod body_part_model;
@@ -187,6 +194,8 @@ pub mod repository {
             pub use tournaments_warriors_repository::{TournamentsWarriorsQueryBuilder, TournamentsWarriorsRepository};
         }
         pub mod players_inventories {
+            mod player_inventories_search_params;
+            pub use player_inventories_search_params::PlayerInventoriesSearchParams;
             mod player_inventory_model;
             pub use player_inventory_model::{
                 PlayerInventoryModel,

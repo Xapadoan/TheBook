@@ -42,3 +42,10 @@ The first thing you will want to do is resetting all things for a clean setup, h
 ## Running the server
 
 After having a correct reset, you can start the server. In local, it's `cargo run . --start-server`
+
+## Code organization and principles.
+
+### Repositories
+
+Repositories are based on a Model, CreateSchema, UpdateSchema. This may evolve to drop the Model and use an entity directly.
+A Repository will never open or close a transaction.

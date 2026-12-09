@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
 use shared::{equipment::protection::{OptionalMutableProtection, Protection}, warrior::body::body_part::{BodyPart, BodyPartKind, BodySide, FingerName}};
 use sqlx::prelude::FromRow;
+use uuid::Uuid;
 
 use crate::repository::sql_repository::protections::ProtectionModel;
 
-#[derive(Debug, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Serialize, Deserialize, FromRow, Clone)]
 pub struct BodyPartKindColumnData(pub BodyPartKind);
 impl ToString for BodyPartKindColumnData {
     fn to_string(&self) -> String {
@@ -108,7 +109,8 @@ impl TryFrom<BodyPartFinalModel> for BodyPart {
     type Error = uuid::Error;
 
     fn try_from(value: BodyPartFinalModel) -> Result<Self, Self::Error> {
-        let mut part = Self::new(value.body_part_model.kind.0);
+        let uuid = Uuid::parse_str(&value.body_part_model.uuid)?;
+        let mut part = Self::new(uuid, value.body_part_model.kind.0);
         part.set_is_broken(value.body_part_model.is_broken == 1);
         if let Some(protection_model) = value.protection_model {
             let protection = Protection::try_from(protection_model)?;

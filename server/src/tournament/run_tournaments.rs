@@ -14,26 +14,15 @@ use uuid::Uuid;
 
 use crate::{
     repository::{
-        RepositoryCreate,
-        RepositoryDelete,
-        RepositoryList,
-        RepositoryRead,
-        RepositoryUpdate,
-        sql_repository::{
-            QueryBuilder,
-            RepositoryCreateTrx,
-            players::{CreatePlayerSchema, PlayersQueryBuilder},
-            players_inventories::{
+        RepositoryCreate, RepositoryDelete, RepositoryList, RepositoryRead, RepositoryUpdate, sql_repository::{
+            QueryBuilder, RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayersQueryBuilder}, players_inventories::{
                 CreatePlayerInventorySchema,
                 CreatePlayerInventorySlotSchema,
+                PlayerInventoriesSearchParams,
                 PlayerInventoryFinalModel,
                 PlayersInventoriesRepository,
                 UpdatePlayerInventorySchema
-            },
-            tournaments::{TournamentSearchParams, UpdateTournamentSchema},
-            tournaments_warriors::TournamentsWarriorsRepository,
-            warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsRepository},
-            weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+            }, tournaments::{TournamentSearchParams, UpdateTournamentSchema}, tournaments_warriors::TournamentsWarriorsRepository, warriors::{CreateWarriorSchema, WarriorFinalModel, WarriorsRepository}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
         }
     }, tournament::{auto_tournament::AutoTournament, bot_player_builder::BotPlayerBuilder}, warrior::WarriorManager
 };
@@ -59,6 +48,8 @@ where
     let warriors_manager = WarriorManager::new(&warriors_repo);
     let mut available_tournaments = tournaments_repo.list(&TournamentSearchParams { already_started: false }).await?;
     for tournament in available_tournaments.iter_mut() {
+        let mut trx = db_pool.begin().await?;
+        let bodies_repo = BodiesRepository::new();
         eprintln!("[DEBUG] Running tournament {} ({})", tournament.name(), tournament.uuid().to_string());
         let contestants = tournaments_warriors_repo.list_contestants(tournament.uuid())
             .await?;
@@ -75,20 +66,25 @@ where
             db_pool,
         ).await?;
         tournaments_repo.update(tournament.uuid(), &UpdateTournamentSchema { started_at: Utc::now() }).await?;
-        tournament.auto(&warriors_repo).await?;
+        tournament.auto(&warriors_repo, &bodies_repo, &mut trx).await?;
         for (player_uuid, contestants) in tournament.contestants().clone() {
             let mut gains_for_player = Inventory::new(
                 Uuid::new_v4(),
                 0,
                 HashMap::new()
             );
-            let player_inventory_model = players_inventories_repo.read_for_player(&player_uuid).await?;
-            let player_inventory = Inventory::try_from(player_inventory_model)?;
             for warrior_uuid in contestants {
                 if let Some(inventory) = tournament.take_contestant_inventory(&warrior_uuid) {
                     gains_for_player.join(inventory);
                 }
             }
+
+            let inventory_uuid = players_inventories_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![player_uuid.clone()] }, &mut trx).await?;
+            if inventory_uuid.is_empty() {
+                return Err(TournamentManagerError::new(&format!("Inventory not found for player {player_uuid}")));
+            }
+            let inventory_model = players_inventories_repo.read_trx(&inventory_uuid[0], &mut trx).await?;
+            let player_inventory = Inventory::try_from(inventory_model)?;
 
             let gained_items: Vec<CreatePlayerInventorySlotSchema> = gains_for_player.items()
                 .values()
@@ -96,14 +92,15 @@ where
                     CreatePlayerInventorySlotSchema::from_item(player_inventory.uuid(), &gained_item)
                 })
                 .collect();
-            players_inventories_repo.update_for_player(&player_uuid, UpdatePlayerInventorySchema {
+            players_inventories_repo.update_trx(&inventory_uuid[0], &UpdatePlayerInventorySchema {
                 gold: player_inventory.gold() + gains_for_player.gold(),
                 items_to_create: gained_items,
                 items_to_delete: vec![],
-            }).await?;
+            }, &mut trx).await?;
         }
-        players_repo.delete(bot_player.uuid()).await?;
         // self.repo.delete(&uuid).await?;
+        trx.commit().await?;
+        players_repo.delete(bot_player.uuid()).await?;
     }
     Ok(())
 }

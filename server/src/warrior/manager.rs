@@ -29,37 +29,11 @@ where T: RepositoryCreate<Warrior, CreateWarriorSchema> +
         for uuid in warrior_uuids {
             let mut warrior = self.repo.read(uuid).await?;
             warrior.passive_heal();
-            self.repo.update(&warrior.uuid().clone(), &UpdateWarriorSchema::from(warrior)).await?;
+            self.repo.update(&warrior.uuid().clone(), &UpdateWarriorSchema::from(&warrior)).await?;
         }
         Ok(())
     }
 }
-
-// impl WarriorManager {
-//     pub fn build() -> Result<Self, WarriorManagerError> {
-//         let repo = FileRepository::build(PathBuf::from("saves/warriors"))?;
-//         Ok(Self { repo })
-//     }
-
-    // pub async fn apply_passive_healing(&self, warrior_uuids: &[Uuid]) -> Result<(), WarriorManagerError> {
-    //     for uuid in warrior_uuids {
-    //         let mut warrior = self.repo.read(uuid).await?;
-    //         warrior.passive_heal();
-    //         self.repo.update(warrior.uuid(), &warrior).await?;
-    //     }
-    //     Ok(())
-    // }
-
-    // pub async fn save(&self, warrior: &Warrior) -> Result<(), WarriorManagerError> {
-    //     self.repo.update(warrior.uuid(), warrior).await?;
-    //     Ok(())
-    // }
-
-    // pub async fn create(&self, warrior: &Warrior) -> Result<(), WarriorManagerError> {
-    //     self.repo.create(warrior).await?;
-    //     Ok(())
-    // }
-// }
 
 #[derive(Debug)]
 pub struct WarriorManagerError {

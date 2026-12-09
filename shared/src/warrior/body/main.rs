@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::assault::common_traits::ReduceDamages;
 use crate::equipment::protection::{CanWearProtection, OptionalMutableProtection, Protection, ProtectionKind};
@@ -55,31 +56,31 @@ pub struct Body {
 impl Body {
     pub fn new() -> Self {
         Self {
-            left_eye: Some(BodyPart::new(BodyPartKind::Eye(BodySide::Left))),
-            right_eye: Some(BodyPart::new(BodyPartKind::Eye(BodySide::Right))),
-            head: Some(BodyPart::new(BodyPartKind::Head)),
-            torso: Some(BodyPart::new(BodyPartKind::Torso)),
-            left_hand: Some(BodyPart::new(BodyPartKind::Hand(BodySide::Left))),
-            right_hand: Some(BodyPart::new(BodyPartKind::Hand(BodySide::Right))),
-            left_arm: Some(BodyPart::new(BodyPartKind::Arm(BodySide::Left))),
-            right_arm: Some(BodyPart::new(BodyPartKind::Arm(BodySide::Right))),
-            left_foot: Some(BodyPart::new(BodyPartKind::Foot(BodySide::Left))),
-            right_foot: Some(BodyPart::new(BodyPartKind::Foot(BodySide::Right))),
-            left_knee: Some(BodyPart::new(BodyPartKind::Knee(BodySide::Left))),
-            right_knee: Some(BodyPart::new(BodyPartKind::Knee(BodySide::Right))),
-            left_leg: Some(BodyPart::new(BodyPartKind::Leg(BodySide::Left))),
-            right_leg: Some(BodyPart::new(BodyPartKind::Leg(BodySide::Right))),
-            genitals: Some(BodyPart::new(BodyPartKind::Genitals)),
-            left_thumb: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Left, FingerName::Thumb))),
-            right_thumb: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Right, FingerName::Thumb))),
-            left_pointer_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Left, FingerName::PointerFinger))),
-            right_pointer_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Right, FingerName::PointerFinger))),
-            left_middle_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Left, FingerName::MiddleFinger))),
-            right_middle_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Right, FingerName::MiddleFinger))),
-            left_ring_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Left, FingerName::RingFinger))),
-            right_ring_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Right, FingerName::RingFinger))),
-            left_pinky_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Left, FingerName::PinkyFinger))),
-            right_pinky_finger: Some(BodyPart::new(BodyPartKind::Finger(BodySide::Right, FingerName::PinkyFinger))),
+            left_eye: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Eye(BodySide::Left))),
+            right_eye: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Eye(BodySide::Right))),
+            head: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Head)),
+            torso: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Torso)),
+            left_hand: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Hand(BodySide::Left))),
+            right_hand: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Hand(BodySide::Right))),
+            left_arm: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Arm(BodySide::Left))),
+            right_arm: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Arm(BodySide::Right))),
+            left_foot: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Foot(BodySide::Left))),
+            right_foot: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Foot(BodySide::Right))),
+            left_knee: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Knee(BodySide::Left))),
+            right_knee: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Knee(BodySide::Right))),
+            left_leg: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Leg(BodySide::Left))),
+            right_leg: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Leg(BodySide::Right))),
+            genitals: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Genitals)),
+            left_thumb: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Left, FingerName::Thumb))),
+            right_thumb: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Right, FingerName::Thumb))),
+            left_pointer_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Left, FingerName::PointerFinger))),
+            right_pointer_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Right, FingerName::PointerFinger))),
+            left_middle_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Left, FingerName::MiddleFinger))),
+            right_middle_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Right, FingerName::MiddleFinger))),
+            left_ring_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Left, FingerName::RingFinger))),
+            right_ring_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Right, FingerName::RingFinger))),
+            left_pinky_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Left, FingerName::PinkyFinger))),
+            right_pinky_finger: Some(BodyPart::new(Uuid::new_v4(), BodyPartKind::Finger(BodySide::Right, FingerName::PinkyFinger))),
         }
     }
     pub fn from_body_parts(parts: Vec<BodyPart>) -> Self {

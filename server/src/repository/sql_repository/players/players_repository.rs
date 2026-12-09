@@ -3,18 +3,9 @@ use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
 use uuid::Uuid;
 
 use crate::repository::{
-    sql_repository::{
-        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder},
-        players_inventories::{CreatePlayerInventorySchema, PlayersInventoriesRepository},
-        query_builder::QueryBuilder,
-        trx_repository::RepositoryCreateTrx,
-        warriors::{WarriorFinalModel, WarriorsQueryBuilder, WarriorsRepository},
-        weapons::WeaponsQueryBuilder
-    },
-    RepositoryCreate,
-    RepositoryDelete,
-    RepositoryError,
-    RepositoryRead
+    RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, sql_repository::{
+        RepositoryReadTrx, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositorySearchTrx}, warriors::{WarriorFinalModel, WarriorsQueryBuilder, WarriorsRepository}, weapons::WeaponsQueryBuilder
+    }
 };
 
 use super::{CreatePlayerSchema, PlayerFinalModel, PlayerModel, UpdatePlayerSchema};
@@ -148,7 +139,11 @@ impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
         eprintln!("[DEBUG][PlayersRepository.read] Converted warriors models into usable ones for player: {}", player.uuid);
 
         let inventory_repo = PlayersInventoriesRepository::new(self.db_pool);
-        let inventory_model = inventory_repo.read_for_player_trx(uuid, &mut trx).await?;
+        let inventory_uuid = inventory_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![uuid.clone()] }, &mut trx).await?;
+        if inventory_uuid.is_empty() {
+            return Err(RepositoryError::new(format!("Inventory not found for player {uuid}")));
+        }
+        let inventory_model = inventory_repo.read_trx(&inventory_uuid[0], &mut trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found inventory model for player {}", player.uuid);
 
         trx.commit().await?;

@@ -4,6 +4,7 @@ use uuid::Uuid;
 use crate::equipment::protection::OptionalMutableProtection;
 use crate::equipment::rupture::{Rupture, RUPTURE_MAX};
 use crate::inventory::{Item, MutableItemsMap};
+use crate::unique_entity::UniqueEntity;
 use crate::warrior::body::body_part::{BodyPartKind, OptionalMutableBodyPart};
 use crate::warrior::body::injury::{Injuries, Injury};
 use crate::temporary_handicap::TemporaryHandicap;

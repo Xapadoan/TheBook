@@ -1,5 +1,3 @@
-use std::u8;
-
 use rand::Rng;
 
 use crate::assault::assault_consequence::{ArmorDamages, IndividualConsequences};
