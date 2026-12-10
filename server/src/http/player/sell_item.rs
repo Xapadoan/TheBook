@@ -45,5 +45,10 @@ pub async fn sell_item(
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 
+    trx.commit().await.map_err(|err| {
+        eprintln!("[ERROR][sell_item] Failed to commit transaction:\n{err:?}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
     Ok(Json(json!(())))
 }
