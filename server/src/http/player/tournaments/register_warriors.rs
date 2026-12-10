@@ -28,7 +28,8 @@ pub async fn register_warriors(
     for warrior_uuid in warriors_uuids {
         if let Some(warrior) = manager.read_warrior(&warrior_uuid) {
             let mut warrior = warrior.clone();
-            if registerer.register_contestant(player.uuid(), &mut tournament, &mut warrior).await.is_err() {
+            if let Err(err) = registerer.register_contestant(player.uuid(), &mut tournament, &mut warrior).await {
+                eprintln!("[ERROR][register_warriors]: Failed to register contestant {}:\n{err:?}", warrior.uuid());
                 return Err(StatusCode::INTERNAL_SERVER_ERROR)
             }
         }

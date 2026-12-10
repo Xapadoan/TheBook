@@ -7,9 +7,12 @@ use shared::{random::Random, tournament::Tournament};
 use shared::unique_entity::UniqueEntity;
 use uuid::Uuid;
 
+use crate::replay::{FightReplayBuilderError, RoundReplayBuilderError, TournamentReplayBuilderError};
+use crate::repository::sql_repository::players::PlayerModelError;
 use crate::repository::sql_repository::players_inventories::PlayerInventoryModelError;
 use crate::repository::sql_repository::tournaments::{CreateTournamentSchema, TournamentSearchParams};
 use crate::repository::{RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
+use crate::tournament::fight::FightError;
 use crate::warrior::WarriorManagerError;
 
 #[derive(Debug)]
@@ -117,6 +120,31 @@ impl From<PlayerBuildError> for TournamentManagerError {
 impl From<PlayerInventoryModelError> for TournamentManagerError {
     fn from(value: PlayerInventoryModelError) -> Self {
         Self::new(&format!("Player Inventory Model Error:\n{value}"))
+    }
+}
+impl From<RoundReplayBuilderError> for TournamentManagerError {
+    fn from(value: RoundReplayBuilderError) -> Self {
+        Self::new(&format!("Round Replay Builder Error:\n{value}"))
+    }
+}
+impl From<FightReplayBuilderError> for TournamentManagerError {
+    fn from(value: FightReplayBuilderError) -> Self {
+        Self::new(&format!("Fight Replay Builder Error:\n{value}"))
+    }
+}
+impl From<TournamentReplayBuilderError> for TournamentManagerError {
+    fn from(value: TournamentReplayBuilderError) -> Self {
+        Self::new(&format!("Tournament Replay Builder Error:\n{value}"))
+    }
+}
+impl From<FightError> for TournamentManagerError {
+    fn from(value: FightError) -> Self {
+        Self::new(&format!("Fight Error:\n{value}"))
+    }
+}
+impl From<PlayerModelError> for TournamentManagerError {
+    fn from(value: PlayerModelError) -> Self {
+        Self::new(&format!("Player Model Error:\n{value}"))
     }
 }
 impl From<sqlx::Error> for TournamentManagerError {

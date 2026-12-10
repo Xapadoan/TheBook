@@ -1,10 +1,17 @@
 use shared::player::Player;
-use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
+use sqlx::{MySql, Pool, Transaction, mysql::MySqlArguments, query::{Map, Query}};
 use uuid::Uuid;
 
 use crate::repository::{
-    RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, sql_repository::{
-        RepositoryReadTrx, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositorySearchTrx}, warriors::{WarriorFinalModel, WarriorsQueryBuilder, WarriorsRepository}, weapons::WeaponsQueryBuilder
+    RepositoryCreate,
+    RepositoryDelete,
+    RepositoryError,
+    sql_repository::{
+        RepositoryReadTrx,
+        players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository},
+        query_builder::QueryBuilder,
+        trx_repository::{RepositoryCreateTrx, RepositorySearchTrx},
+        warriors::{WarriorsRepository, WarriorsSearchParams}
     }
 };
 
@@ -87,73 +94,48 @@ impl<'a> RepositoryCreate<Player, CreatePlayerSchema> for PlayersRepository<'a> 
         inventory_repo.create_trx(&inventory_schema, &mut trx).await?;
         eprintln!("[DEBUG][PlayersRepository.create] Inventory {} created for user {}", inventory_schema.uuid, &item.uuid);
 
-        trx.commit().await?;
         eprintln!("[DEBUG][PlayersRepository.create] Transaction committed");
 
-        let created_player = self.read(&item.uuid).await?;
-        Ok(created_player)
+        let created_player = self.read_trx(&item.uuid, &mut trx).await?;
+        trx.commit().await?;
+        let player = Player::try_from(created_player)?;
+        Ok(player)
     }
 }
 
-impl<'a> RepositoryRead<Player> for PlayersRepository<'a> {
-    async fn read(&self, uuid: &Uuid) -> Result<Player, RepositoryError> {
-        eprintln!("[DEBUG][PlayersRepository.read] Begin Transaction");
-        let mut trx = self.db_pool.begin().await?;
-        let player = PlayersQueryBuilder::read_query(uuid)
-            .fetch_one(&mut *trx)
-            .await?;
+impl<'a> RepositoryReadTrx<PlayerFinalModel> for PlayersRepository<'a> {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerFinalModel, RepositoryError> {
+        let player = sqlx::query_as!(
+            PlayerModel,
+            "SELECT * FROM players WHERE uuid = ?",
+            uuid.to_string(),
+        ).fetch_one(&mut **trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found player model {}", player.uuid);
 
-        let warriors = WarriorsQueryBuilder::read_player_warriors(uuid)
-            .fetch_all(&mut *trx)
-            .await?;
+        let warriors_repo = WarriorsRepository::new(self.db_pool);
+        let warriors_uuids = warriors_repo.search_trx(&WarriorsSearchParams { player_uuids: vec![uuid.clone()] }, trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found warriors models for player {}", player.uuid);
 
         let mut warriors_models = vec![];
-        for warrior in warriors.into_iter() {
-            let weapon = if let Some(uuid_as_string) = warrior.weapon_uuid.as_ref() {
-                let weapon_uuid = Uuid::parse_str(uuid_as_string)?;
-                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
-                .fetch_one(&mut *trx)
-                .await?;
-                Some(weapon)
-            } else {
-                None
-            };
-
-            let warrior_uuid = Uuid::parse_str(&warrior.uuid)?;
-            let body_parts = BodyPartsQueryBuilder::read_entire_body_query(&warrior_uuid)
-                .fetch_all(&mut *trx)
-                .await?;
-            let body_parts = body_parts
-                .into_iter()
-                .map(|part| { BodyPartFinalModel::new(part, None) })
-                .collect();
-            let warrior = WarriorFinalModel::new(
-                warrior,
-                weapon,
-                body_parts,
-            );
+        for warrior_uuid in warriors_uuids.into_iter() {
+            let warrior = warriors_repo.read_trx(&warrior_uuid, trx).await?;
             warriors_models.push(warrior);
         }
         eprintln!("[DEBUG][PlayersRepository.read] Converted warriors models into usable ones for player: {}", player.uuid);
 
         let inventory_repo = PlayersInventoriesRepository::new(self.db_pool);
-        let inventory_uuid = inventory_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![uuid.clone()] }, &mut trx).await?;
+        let inventory_uuid = inventory_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![uuid.clone()] }, trx).await?;
         if inventory_uuid.is_empty() {
             return Err(RepositoryError::new(format!("Inventory not found for player {uuid}")));
         }
-        let inventory_model = inventory_repo.read_trx(&inventory_uuid[0], &mut trx).await?;
+        let inventory_model = inventory_repo.read_trx(&inventory_uuid[0], trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found inventory model for player {}", player.uuid);
-
-        trx.commit().await?;
 
         let player = PlayerFinalModel::new(
             player,
             warriors_models,
             inventory_model,
         );
-        let player = Player::try_from(player)?;
         Ok(player)
     }
 }

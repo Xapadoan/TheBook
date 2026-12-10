@@ -11,6 +11,7 @@ pub async fn new_replays(
     Extension(player): Extension<Player>,
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Value>, StatusCode> {
+    // This should be a PlayerReplaysRepository, making a link between a player and a replay.
     let repo = ReplaysRepository::new(state.db_pool());
     match repo.list_for_player(player.uuid()).await {
         Ok(map) => Ok(Json(json!(map))),

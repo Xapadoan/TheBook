@@ -6,12 +6,13 @@ use axum::{
     middleware::Next,
     response::Response,
 };
+use shared::player::Player;
 use uuid::Uuid;
 
 use crate::{
     auth::SessionManager,
     http::app::AppState,
-    repository::{sql_repository::players::PlayersRepository, RepositoryRead},
+    repository::sql_repository::{RepositoryReadTrx, players::PlayersRepository},
 };
 
 pub async fn session_auth(
@@ -36,17 +37,19 @@ pub async fn session_auth(
             }
             let session = session.unwrap();
             let player_repository = PlayersRepository::new(state.db_pool());
-            let player = player_repository.read(session.player_uuid()).await;
-            match player {
-                Ok(player) => {
-                    req.extensions_mut().insert(player);
-                    Ok(next.run(req).await)
-                },
-                Err(err) => {
-                    eprintln!("[ERROR] Session Error:\n{err}");
-                    Err(StatusCode::NOT_FOUND)
-                },
-            }
+            let mut trx = state.db_pool().begin().await.map_err(|err| {
+                eprintln!("[ERROR][auth] Failed to begin transaction:\n{err:?}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+            let player_model = player_repository.read_trx(session.player_uuid(), &mut trx).await.map_err(|err| {
+                StatusCode::NOT_FOUND
+            })?;
+            let player = Player::try_from(player_model).map_err(|err| {
+                eprintln!("[ERROR][auth] Player Model Error:\n{err:?}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
+            req.extensions_mut().insert(player);
+            Ok(next.run(req).await)
         },
         None => Err(StatusCode::UNAUTHORIZED),
     }

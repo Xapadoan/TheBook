@@ -1,10 +1,10 @@
-use shared::{equipment::weapon::{OptionalMutableWeapon, Weapon}, random::Random, unique_entity::UniqueEntity, warrior::{self, Warrior}};
-use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
+use shared::{equipment::weapon::Weapon, random::Random, warrior::Warrior};
+use sqlx::{MySql, Pool, QueryBuilder as SQLXQueryBuilder, Row, Transaction, mysql::MySqlArguments, query::{Map, Query}};
 use uuid::Uuid;
 
 use crate::repository::{
     RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, RepositoryUpdate, sql_repository::{
-        body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+        RepositorySearchTrx, RepositoryUpdateTrx, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
     },
 };
 
@@ -84,36 +84,8 @@ impl QueryBuilder for WarriorsQueryBuilder {
         )
     }
 
-    fn update_query(uuid: &Uuid, item: &Self::UpdateSchema) -> Query<'static, MySql, MySqlArguments> {
-        sqlx::query!(
-            "UPDATE warriors SET \
-                current_health = ?,\
-                max_health = ?,\
-                tournament_uuid = ?,\
-                nat_attack = ?,\
-                nat_parry = ?,\
-                nat_courage = ?,\
-                nat_dexterity = ?,\
-                nat_strength = ?,\
-                last_passive_heal = ?,\
-                experience = ?,\
-                level = ?,\
-                weapon_uuid = ? \
-            WHERE uuid = ?",
-            item.current_health,
-            item.max_health,
-            item.tournament_uuid,
-            item.nat_attack,
-            item.nat_parry,
-            item.nat_courage,
-            item.nat_dexterity,
-            item.nat_strength,
-            item.last_passive_heal,
-            item.experience,
-            item.level,
-            item.weapon_uuid,
-            uuid.to_string(),
-        )
+    fn update_query(_: &Uuid, _: &Self::UpdateSchema) -> Query<'static, MySql, MySqlArguments> {
+        panic!("DEPRECATED")
     }
 
     fn delete_query(uuid: &Uuid) -> Query<'static, MySql, MySqlArguments> {
@@ -143,7 +115,7 @@ impl<'a> WarriorsRepository<'a> {
         Ok(warrior)
     }
 
-    pub async fn create_random_trx<'b>(&self, player_uuid: &Uuid, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+    pub async fn create_random_trx<'b>(&self, player_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
         let weapon_schema = CreateWeaponSchema::from(Weapon::random());
         WeaponsQueryBuilder::create_query(&weapon_schema)
             .execute(&mut **trx)
@@ -180,7 +152,7 @@ impl<'a> RepositoryCreate<Warrior, CreateWarriorSchema> for WarriorsRepository<'
     }
 }
 impl<'a> RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema> for WarriorsRepository<'a> {
-    async fn create_trx<'b>(&self, item: &CreateWarriorSchema, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+    async fn create_trx<'b>(&self, item: &CreateWarriorSchema, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
         WarriorsQueryBuilder::create_query(item)
             .execute(&mut **trx)
             .await?;
@@ -203,7 +175,7 @@ impl<'a> RepositoryRead<Warrior> for WarriorsRepository<'a> {
     }
 }
 impl<'a> RepositoryReadTrx<WarriorFinalModel> for WarriorsRepository<'a> {
-    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut sqlx::Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
         let warrior = WarriorsQueryBuilder::read_query(uuid)
             .fetch_one(&mut **trx)
             .await?;
@@ -229,14 +201,39 @@ impl<'a> RepositoryReadTrx<WarriorFinalModel> for WarriorsRepository<'a> {
         Ok(WarriorFinalModel::new(warrior, weapon, body_parts))
     }
 }
-impl<'a> RepositoryUpdate<Warrior, UpdateWarriorSchema> for WarriorsRepository<'a> {
-    async fn update(&self, uuid: &Uuid, item: &UpdateWarriorSchema) -> Result<Warrior, RepositoryError> {
-        WarriorsQueryBuilder::update_query(uuid, item)
-            .execute(self.db_pool)
-            .await?;
+impl<'a> RepositoryUpdateTrx<WarriorFinalModel, UpdateWarriorSchema> for WarriorsRepository<'a> {
+    async fn update_trx<'b>(&self, uuid: &Uuid, item: &UpdateWarriorSchema, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
+        sqlx::query!(
+            "UPDATE warriors SET \
+                current_health = ?,\
+                max_health = ?,\
+                tournament_uuid = ?,\
+                nat_attack = ?,\
+                nat_parry = ?,\
+                nat_courage = ?,\
+                nat_dexterity = ?,\
+                nat_strength = ?,\
+                last_passive_heal = ?,\
+                experience = ?,\
+                level = ?,\
+                weapon_uuid = ? \
+            WHERE uuid = ?",
+            item.current_health,
+            item.max_health,
+            item.tournament_uuid,
+            item.nat_attack,
+            item.nat_parry,
+            item.nat_courage,
+            item.nat_dexterity,
+            item.nat_strength,
+            item.last_passive_heal,
+            item.experience,
+            item.level,
+            item.weapon_uuid,
+            uuid.to_string(),
+        ).execute(&mut **trx).await?;
 
-        let updated_warrior = self.read(uuid).await?;
-        Ok(updated_warrior)
+        self.read_trx(uuid, trx).await
     }
 }
 impl<'a> RepositoryDelete for WarriorsRepository<'a> {
@@ -244,5 +241,35 @@ impl<'a> RepositoryDelete for WarriorsRepository<'a> {
         WarriorsQueryBuilder::delete_query(uuid).execute(self.db_pool).await?;
 
         Ok(())
+    }
+}
+impl<'a> RepositorySearchTrx<WarriorsSearchParams> for WarriorsRepository<'a> {
+    async fn search_trx<'b>(&self, search_params: &WarriorsSearchParams, trx: &mut Transaction<'b, MySql>) -> Result<Vec<Uuid>, RepositoryError> {
+        if !search_params.has_filters() {
+            eprintln!("[WARN][WarriorsRepository.search_trx] Called with no filters");
+            return Ok(vec![])
+        }
+
+        let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("SELECT (uuid) FROM warriors");
+        if !search_params.player_uuids.is_empty() {
+            query.push(" WHERE player_uuid IN (");
+            let mut separated = query.separated(", ");
+            for uuid in &search_params.player_uuids {
+                separated.push_bind(uuid.to_string());
+            }
+            separated.push_unseparated(")");
+        }
+
+        let uuids: Vec<Uuid> = query.build()
+            .try_map(|row| {
+                let u: String = row.try_get("uuid")?;
+                let uuid = Uuid::parse_str(&u)
+                    .map_err(|e| { sqlx::Error::ColumnDecode { index: "uuid".to_string(), source: Box::new(e) } })?;
+                return Ok(uuid);
+            })
+            .fetch_all(&mut **trx)
+            .await?;
+
+        Ok(uuids)
     }
 }

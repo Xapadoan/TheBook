@@ -3,7 +3,15 @@ use std::collections::HashMap;
 use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::{warriors::{UpdateWarriorSchema, WarriorsQueryBuilder}, QueryBuilder}, RepositoryCreate, RepositoryError};
+use crate::repository::{
+    RepositoryCreate,
+    RepositoryError,
+    sql_repository::{
+        QueryBuilder,
+        RepositoryUpdateTrx,
+        warriors::{UpdateWarriorSchema, WarriorsQueryBuilder, WarriorsRepository}
+    }
+};
 
 use super::{CreateTournamentWarriorSchema, TournamentWarriorModel};
 
@@ -164,9 +172,9 @@ impl<'a> RepositoryCreate<TournamentWarriorModel, CreateTournamentWarriorSchema>
                     warrior_model.level,
                     warrior_model.weapon_uuid,
                 );
-                WarriorsQueryBuilder::update_query(&item.warrior_uuid, &warrior_update_schema)
-                    .execute(&mut *trx)
-                    .await?;
+                // TODO: This is weird, why is there a column in warriors table when there is a specific table.
+                let warriors_repo = WarriorsRepository::new(self.db_pool);
+                warriors_repo.update_trx(&item.warrior_uuid, &warrior_update_schema, &mut trx).await?;
                 TournamentsWarriorsQueryBuilder::create_query(item)
                     .execute(&mut *trx)
                     .await?;

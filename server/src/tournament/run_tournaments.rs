@@ -9,13 +9,13 @@ use shared::{
     random::Random,
     tournament::Tournament, unique_entity::UniqueEntity, warrior::Warrior,
 };
-use sqlx::{MySql, Pool};
+use sqlx::{MySql, Pool, Transaction};
 use uuid::Uuid;
 
 use crate::{
     repository::{
-        RepositoryCreate, RepositoryDelete, RepositoryList, RepositoryRead, RepositoryUpdate, sql_repository::{
-            QueryBuilder, RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayersQueryBuilder}, players_inventories::{
+        RepositoryCreate, RepositoryDelete, RepositoryList, RepositoryUpdate, sql_repository::{
+            QueryBuilder, RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayerFinalModel, PlayersQueryBuilder}, players_inventories::{
                 CreatePlayerInventorySchema,
                 CreatePlayerInventorySlotSchema,
                 PlayerInventoriesSearchParams,
@@ -40,7 +40,7 @@ where
     T: RepositoryList<Tournament, TournamentSearchParams> +
         RepositoryUpdate<Tournament, UpdateTournamentSchema>,
     P: RepositoryCreate<Player, CreatePlayerSchema> +
-        RepositoryRead<Player> +
+        RepositoryReadTrx<PlayerFinalModel> +
         RepositoryDelete,
 {
     let warriors_repo = WarriorsRepository::new(db_pool);
@@ -56,14 +56,14 @@ where
         if let Err(_) = tournament.set_contestants(contestants) {
             eprintln!("[ERROR] tournament {} could not run", tournament.uuid());
         }
-        warriors_manager.apply_passive_healing(&tournament.contestants_ids()).await?;
+        warriors_manager.apply_passive_healing(&tournament.contestants_ids(), &mut trx).await?;
         eprintln!("[WARN] Bot Player should be deleted no matter what happens, this is not the case");
         let bot_player = gen_bot_player(
             tournament,
             players_repo,
             &warriors_repo,
             players_inventories_repo,
-            db_pool,
+            &mut trx,
         ).await?;
         tournaments_repo.update(tournament.uuid(), &UpdateTournamentSchema { started_at: Utc::now() }).await?;
         tournament.auto(&warriors_repo, &bodies_repo, &mut trx).await?;
@@ -105,15 +105,15 @@ where
     Ok(())
 }
 
-async fn gen_bot_player<P, W, I>(
+async fn gen_bot_player<'a, P, W, I>(
     tournament: &mut Tournament,
     players_repo: &P,
     warriors_repo: &W,
     inventory_repo: &I,
-    db_pool: &Pool<MySql>
+    trx: &mut Transaction<'a, MySql>,
 ) -> Result<Player, TournamentManagerError>
 where
-    P: RepositoryRead<Player>,
+    P: RepositoryReadTrx<PlayerFinalModel>,
     W: RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema>,
     I: RepositoryCreateTrx<PlayerInventoryFinalModel, CreatePlayerInventorySchema>,
 {
@@ -125,17 +125,16 @@ where
 
     let warriors_missing = tournament.max_contestants() - tournament.number_of_contestants();
 
-    let mut trx = db_pool.begin().await?;
     let player_schema = CreatePlayerSchema::new(bot_player.username());
     PlayersQueryBuilder::create_query(&player_schema)
-        .execute(&mut *trx)
+        .execute(&mut **trx)
         .await?;
     let mut i = 0;
     while i < warriors_missing {
         let weapon = Weapon::random();
         let weapon_schema = CreateWeaponSchema::from(weapon);
         WeaponsQueryBuilder::create_query(&weapon_schema)
-            .execute(&mut *trx)
+            .execute(&mut **trx)
             .await?;
         let warrior = Warrior::random();
         let warrior_schema = CreateWarriorSchema::new(
@@ -143,18 +142,17 @@ where
             &player_schema.uuid,
             &weapon_schema.uuid,
         );
-        let final_schema = warriors_repo.create_trx(&warrior_schema, &mut trx).await?;
+        let final_schema = warriors_repo.create_trx(&warrior_schema, trx).await?;
         let warrior = Warrior::try_from(final_schema)?;
         tournament.add_contestant(&player_schema.uuid, &warrior)?;
         i += 1;
     }
 
     let inventory_schema = CreatePlayerInventorySchema::new(&player_schema.uuid.to_string());
-    inventory_repo.create_trx(&inventory_schema, &mut trx).await?;
+    inventory_repo.create_trx(&inventory_schema, trx).await?;
 
-    trx.commit().await?;
-
-    let bot_player = players_repo.read(&player_schema.uuid).await?;
+    let bot_player_model = players_repo.read_trx(&player_schema.uuid, trx).await?;
+    let bot_player = Player::try_from(bot_player_model)?;
 
     Ok(bot_player)
 }

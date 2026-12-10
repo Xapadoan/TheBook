@@ -168,10 +168,12 @@ pub mod repository {
             pub use warrior_schemas::{CreateWarriorSchema, UpdateWarriorSchema};
             mod warriors_repository;
             pub use warriors_repository::{WarriorsRepository, WarriorsQueryBuilder};
+            mod warriors_search_params;
+            pub use warriors_search_params::WarriorsSearchParams;
         }
         pub mod players {
             mod player_model;
-            pub use player_model::{PlayerModel, PlayerFinalModel};
+            pub use player_model::{PlayerModel, PlayerFinalModel, PlayerModelError};
             mod player_schemas;
             pub use player_schemas::{CreatePlayerSchema, UpdatePlayerSchema};
             mod players_repository;
