@@ -116,7 +116,7 @@ impl<'a> WarriorsRepository<'a> {
     }
 
     pub async fn create_random_trx<'b>(&self, player_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
-        let weapon_schema = CreateWeaponSchema::from(Weapon::random());
+        let weapon_schema = CreateWeaponSchema::from(&Weapon::random());
         WeaponsQueryBuilder::create_query(&weapon_schema)
             .execute(&mut **trx)
             .await?;

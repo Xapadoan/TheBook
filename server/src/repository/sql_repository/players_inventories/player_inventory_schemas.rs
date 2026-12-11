@@ -15,6 +15,8 @@ impl CreatePlayerInventorySchema {
         }
     }
 }
+
+#[derive(Debug)]
 pub struct CreatePlayerInventorySlotSchema {
     pub uuid: String,
     pub inventory_uuid: String,

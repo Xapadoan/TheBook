@@ -131,8 +131,7 @@ where
         .await?;
     let mut i = 0;
     while i < warriors_missing {
-        let weapon = Weapon::random();
-        let weapon_schema = CreateWeaponSchema::from(weapon);
+    let weapon_schema = CreateWeaponSchema::from(&Weapon::random());
         WeaponsQueryBuilder::create_query(&weapon_schema)
             .execute(&mut **trx)
             .await?;

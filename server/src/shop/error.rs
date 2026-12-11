@@ -26,4 +26,15 @@ impl Display for ShopManagerError {
     }
 }
 
+impl From<sqlx::Error> for ShopManagerError {
+    fn from(value: sqlx::Error) -> Self {
+        Self::new(&ShopManagerErrorKind::ReadError, format!("SQLX Error:\n{value}"))
+    }
+}
+impl From<uuid::Error> for ShopManagerError {
+    fn from(value: uuid::Error) -> Self {
+        Self::new(&ShopManagerErrorKind::ReadError, format!("Uuid Error:\n{value}"))
+    }
+}
+
 impl Error for ShopManagerError {}

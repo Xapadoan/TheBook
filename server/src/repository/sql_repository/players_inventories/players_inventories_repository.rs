@@ -1,6 +1,4 @@
-use sqlx::{
-    MySql, Pool, Row, Transaction, mysql::{MySqlArguments, MySqlRow}, query::{self, Map, Query}, query_builder::QueryBuilder as SQLXQueryBuilder
-};
+use sqlx::{MySql, Pool, Row, Transaction, mysql::MySqlArguments, query::Query, query_builder::QueryBuilder as SQLXQueryBuilder};
 use uuid::Uuid;
 
 use crate::repository::{
@@ -22,25 +20,6 @@ use super::{
 
 pub struct PlayersInventoriesQueryBuilder;
 impl PlayersInventoriesQueryBuilder {
-    fn update_player_gold_query(player_uuid: &Uuid, gold: u32) -> Query<'static, MySql, MySqlArguments> {
-        sqlx::query!(
-            "UPDATE players_inventories SET gold = ? WHERE player_uuid = ?",
-            gold,
-            player_uuid.to_string(),
-        )
-    }
-    fn read_slots_query(inventory_uuid: &Uuid) -> Map<
-        'static,
-        MySql,
-        impl FnMut(MySqlRow) -> Result<PlayerInventorySlotModel, sqlx::Error>,
-        MySqlArguments,
-    > {
-        sqlx::query_as!(
-            PlayerInventorySlotModel,
-            "SELECT * FROM player_inventory_slots WHERE inventory_uuid = ?",
-            inventory_uuid.to_string(),
-        )
-    }
     pub fn read_for_player(player_uuid: &Uuid) -> sqlx::query::Map<
         'static,
         sqlx::MySql,
@@ -178,11 +157,19 @@ impl<'a> RepositoryRead<PlayerInventoryFinalModel> for PlayersInventoriesReposit
 }
 impl<'a> RepositoryReadTrx<PlayerInventoryFinalModel> for PlayersInventoriesRepository<'a> {
     async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        let model = PlayersInventoriesQueryBuilder::read_query(uuid)
+        let model = sqlx::query_as!(
+            PlayerInventoryModel,
+            "SELECT * FROM players_inventories WHERE uuid = ?",
+            uuid.to_string(),
+        )
             .fetch_one(&mut **trx)
             .await?;
 
-        let slots_models = PlayersInventoriesQueryBuilder::read_slots_query(uuid)
+        let slots_models = sqlx::query_as!(
+            PlayerInventorySlotModel,
+            "SELECT * FROM player_inventory_slots WHERE inventory_uuid = ?",
+            uuid.to_string(),
+        )
             .fetch_all(&mut **trx)
             .await?;
 
@@ -231,9 +218,7 @@ impl<'a>RepositoryUpdateTrx<PlayerInventoryFinalModel, UpdatePlayerInventorySche
             query.build().execute(&mut **trx).await?;
         }
 
-        let updated_inventory = self.read_trx(&uuid, trx).await?;
-        
-        Ok(updated_inventory)
+        self.read_trx(&uuid, trx).await
     }
 }
 

@@ -33,7 +33,7 @@ impl WeaponKindColumnData {
 
 #[derive(Debug, Serialize, Deserialize,  FromRow)]
 pub struct NewWeaponModel {
-    pub id: u32,
+    pub uuid: String, // Use as shop inventory slot uuid
     pub name: String,
     pub kind: WeaponKindColumnData,
     pub is_sharp: i8,

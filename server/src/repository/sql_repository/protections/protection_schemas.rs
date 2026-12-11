@@ -13,8 +13,8 @@ pub struct CreateProtectionSchema {
     pub dexterity_stat_modifier: i8,
 }
 
-impl From<Protection> for CreateProtectionSchema {
-    fn from(value: Protection) -> Self {
+impl From<&Protection> for CreateProtectionSchema {
+    fn from(value: &Protection) -> Self {
         Self {
             uuid: Uuid::new_v4(),
             name: value.name().to_string(),

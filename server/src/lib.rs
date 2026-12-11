@@ -19,8 +19,6 @@ mod player {
     mod error;
     pub use error::PlayerAPIError;
     mod tournaments;
-    mod shop;
-    pub use shop::{buy_item};
     mod manager;
     pub use manager::PlayerManager;
 }
@@ -223,7 +221,7 @@ mod shop {
     mod manager;
     pub use manager::ShopManager;
     mod error;
-    pub use error::{ShopManagerError, ShopManagerErrorKind};
+    pub use error::ShopManagerError;
 }
 
 use std::error::Error;

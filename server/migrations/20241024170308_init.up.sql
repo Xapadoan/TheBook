@@ -2,7 +2,7 @@
 
 -- Static Table with brand new weapons (shopping)
 CREATE TABLE new_weapons (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT NOT NULL,
+    uuid CHAR(36) PRIMARY KEY NOT NULL,
     name VARCHAR(255) NOT NULL,
     kind ENUM('Sword', 'GreatSword', 'Axe', 'BattleAxe', 'Hammer', 'WarHammer') NOT NULL,
     is_sharp BOOLEAN NOT NULL,
@@ -15,18 +15,18 @@ CREATE TABLE new_weapons (
 );
 
 INSERT INTO new_weapons
-    (name, kind, is_sharp, is_two_handed, rupture, additional_damages, attack_stat_modifier, parry_stat_modifier, courage_stat_modifier)
+    (uuid, name, kind, is_sharp, is_two_handed, rupture, additional_damages, attack_stat_modifier, parry_stat_modifier, courage_stat_modifier)
 VALUES
-    ("Shitty Sword", "Sword", 1, 0, 4, 3, 0, -1, -1),
-    ("Basic Great Sword", "GreatSword", 1, 1, 4, 5, -3, -4, 0),
-    ("Rusty Axe", "Axe", 1, 0, 3, 3, 0, -2, 0),
-    ("Coarse Battle Axe", "BattleAxe", 1, 1, 3, 5, -3, -4, 0),
-    ("Shitty Hammer", "Hammer", 0, 0, 4, 3, 0, -2, 0),
-    ("Coarse War Hammer", "WarHammer", 0, 1, 4, 5, -3, -4, 0);
+    ("00000000-0000-0000-0000-000000000001", "Shitty Sword", "Sword", 1, 0, 4, 3, 0, -1, -1),
+    ("00000000-0000-0000-0000-000000000002", "Basic Great Sword", "GreatSword", 1, 1, 4, 5, -3, -4, 0),
+    ("00000000-0000-0000-0000-000000000003", "Rusty Axe", "Axe", 1, 0, 3, 3, 0, -2, 0),
+    ("00000000-0000-0000-0000-000000000004", "Coarse Battle Axe", "BattleAxe", 1, 1, 3, 5, -3, -4, 0),
+    ("00000000-0000-0000-0000-000000000005", "Shitty Hammer", "Hammer", 0, 0, 4, 3, 0, -2, 0),
+    ("00000000-0000-0000-0000-000000000006", "Coarse War Hammer", "WarHammer", 0, 1, 4, 5, -3, -4, 0);
 
 -- Static Table with brand new protections (shopping)
 CREATE TABLE new_protections (
-    id INT UNSIGNED PRIMARY KEY AUTO_INCREMENT NOT NULL,
+    uuid CHAR(36) PRIMARY KEY NOT NULL,
     name VARCHAR(255) NOT NULL,
     kind ENUM('Armlets', 'Boots', 'Breastplate', 'ChainMail', 'Gambeson', 'Gloves', 'Greaves', 'Helm') NOT NULL,
     rupture TINYINT UNSIGNED,
@@ -36,16 +36,16 @@ CREATE TABLE new_protections (
 );
 
 INSERT INTO new_protections
-    (name, kind, rupture, damage_reduction, courage_stat_modifier, dexterity_stat_modifier)
+    (uuid, name, kind, rupture, damage_reduction, courage_stat_modifier, dexterity_stat_modifier)
 VALUES
-    ("Shabby leather boots", "Boots", 5, 0, 0, 0),
-    ("Basic leather breastplate", "Breastplate", 4, 3, 0, 0),
-    ("Rusty chain mail", "ChainMail", 4, 3, 0, -1),
-    ("Basic gambeson", "Gambeson", 4, 2, 0, 0),
-    ("Leather Gloves", "Gloves", 5, 0, 0, 0),
-    ("Heavy coarse greaves", "Greaves", 5, 1, 0, -2),
-    ("Shabby leather helmet", "Helm", 5, 0, 0, 0),
-    ("Heavy coarse metal armlet", "Armlets", 5, 1, 0, -2);
+    ("00000000-0000-0000-0000-000000000007", "Shabby leather boots", "Boots", 5, 0, 0, 0),
+    ("00000000-0000-0000-0000-000000000008", "Basic leather breastplate", "Breastplate", 4, 3, 0, 0),
+    ("00000000-0000-0000-0000-000000000009", "Rusty chain mail", "ChainMail", 4, 3, 0, -1),
+    ("00000000-0000-0000-0000-00000000000a", "Basic gambeson", "Gambeson", 4, 2, 0, 0),
+    ("00000000-0000-0000-0000-00000000000b", "Leather Gloves", "Gloves", 5, 0, 0, 0),
+    ("00000000-0000-0000-0000-00000000000c", "Heavy coarse greaves", "Greaves", 5, 1, 0, -2),
+    ("00000000-0000-0000-0000-00000000000d", "Shabby leather helmet", "Helm", 5, 0, 0, 0),
+    ("00000000-0000-0000-0000-00000000000e", "Heavy coarse metal armlet", "Armlets", 5, 1, 0, -2);
 
 -- Unique, mutable weapons
 CREATE TABLE weapons (

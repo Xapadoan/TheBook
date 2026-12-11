@@ -1,13 +1,10 @@
 use shared::equipment::weapon::Weapon;
 use sqlx::{
-    mysql::MySqlArguments,
-    query::Query,
-    MySql,
-    Pool,
+    MySql, Pool, Transaction, mysql::MySqlArguments, query::Query,
 };
 use uuid::Uuid;
 
-use crate::repository::{main::{RepositoryDelete, RepositoryUpdate}, sql_repository::query_builder::QueryBuilder, RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
+use crate::repository::{RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead, main::{RepositoryDelete, RepositoryUpdate}, sql_repository::{RepositoryCreateTrx, RepositoryReadTrx, query_builder::QueryBuilder}};
 
 use super::{weapon_model::WeaponModel, weapon_schemas::{CreateWeaponSchema, UpdateWeaponSchema}};
 
@@ -107,12 +104,53 @@ impl<'a> RepositoryCreate<
         Ok(res)
     }
 }
+impl<'a> RepositoryCreateTrx<WeaponModel, CreateWeaponSchema> for WeaponsRepository<'a> {
+    async fn create_trx<'b>(&self, item: &CreateWeaponSchema, trx: &mut Transaction<'b, MySql>) -> Result<WeaponModel, RepositoryError> {
+        sqlx::query!(
+            "INSERT INTO weapons (\
+                uuid,\
+                name,\
+                kind,\
+                is_sharp,\
+                is_two_handed,\
+                rupture,\
+                additional_damages,\
+                attack_stat_modifier,\
+                parry_stat_modifier,\
+                courage_stat_modifier\
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            item.uuid.to_string(),
+            item.name,
+            item.kind.as_str(),
+            item.is_sharp,
+            item.is_two_handed,
+            item.rupture,
+            item.additional_damages,
+            item.attack_stat_modifier,
+            item.parry_stat_modifier,
+            item.courage_stat_modifier,
+        ).execute(&mut **trx).await?;
+
+        self.read_trx(&item.uuid, trx).await
+    }
+}
 impl<'a> RepositoryRead<Weapon> for WeaponsRepository<'a> {
     async fn read(&self, uuid: &uuid::Uuid) -> Result<Weapon, RepositoryError> {
         let res = WeaponsQueryBuilder::read_query(uuid)
             .fetch_one(self.pool)
             .await?;
         Ok(Weapon::try_from(res)?)
+    }
+}
+impl<'a> RepositoryReadTrx<WeaponModel> for WeaponsRepository<'a> {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<WeaponModel, RepositoryError> {
+        let model = sqlx::query_as!(
+            WeaponModel,
+            "SELECT * FROM weapons WHERE uuid=?",
+            uuid.to_string(),
+        ).fetch_one(&mut **trx).await?;
+
+        Ok(model)
     }
 }
 impl<'a> RepositoryList<<WeaponsQueryBuilder as QueryBuilder>::Model, ()> for WeaponsRepository<'a> {

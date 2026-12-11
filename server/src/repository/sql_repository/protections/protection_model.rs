@@ -36,7 +36,7 @@ impl From<String> for ProtectionKindColumnData {
 
 #[derive(Debug, Serialize, Deserialize,  FromRow)]
 pub struct NewProtectionModel {
-    pub id: u32,
+    pub uuid: String, // Use as shop inventory slot uuid
     pub name: String,
     pub kind: ProtectionKindColumnData,
     pub rupture: Option<u8>,

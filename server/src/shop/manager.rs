@@ -1,10 +1,9 @@
 use std::collections::HashMap;
 
 use shared::{
-    inventory::{Inventory, Item, MutableItemsMap},
-    shop::Shop,
+    equipment::{protection::Protection, weapon::Weapon}, inventory::{Inventory, Item, MutableItemsMap}, shop::Shop, unique_entity::UniqueEntity,
 };
-use sqlx::MySqlPool;
+use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 
 use crate::repository::sql_repository::{
@@ -12,54 +11,49 @@ use crate::repository::sql_repository::{
     weapons::NewWeaponModel,
 };
 
-use super::{ShopManagerError, ShopManagerErrorKind};
+use super::{ShopManagerError};
 
-pub struct ShopManager<'a> {
-    db_pool: &'a MySqlPool
-}
+pub struct ShopManager;
 
-impl<'a> ShopManager<'a> {
-    pub fn new(db_pool: &'a MySqlPool) -> Self {
-        Self { db_pool }
+/**
+ * This is ok as long as there is only one shop having every items for sell.
+ * If you want to create more shops with different inventories, make real inventories
+ * like the ones on players
+ */
+impl ShopManager {
+    pub fn new() -> Self {
+        Self {}
     }
 
-    pub async fn read_shop(&self) -> Result<Shop, ShopManagerError> {
+    pub async fn read_shop<'a>(&self, trx: &mut Transaction<'a, MySql>) -> Result<Shop, ShopManagerError> {
         let all_weapons = sqlx::query_as!(
             NewWeaponModel,
             "SELECT * FROM new_weapons;",
         )
-            .fetch_all(self.db_pool)
-            .await;
-        if let Err(_) = all_weapons {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ReadError,
-                "Read all new_weapons failed".to_string(),
-            ));
-        }
+            .map(|model| { (model.uuid.clone(), Weapon::from(model)) })
+            .fetch_all(&mut **trx)
+            .await?;
 
         let all_protections = sqlx::query_as!(
             NewProtectionModel,
             "SELECT * FROM new_protections;",
         )
-            .fetch_all(self.db_pool)
-            .await;
-        if let Err(_) = all_protections {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ReadError,
-                "Read all new_protections failed".to_string(),
-            ));
-        }
+            .map(|model| { (model.uuid.clone(), Protection::from(model)) })
+            .fetch_all(&mut **trx)
+            .await?;
 
         let mut shop_inventory = Inventory::new(
             Uuid::new_v4(),
             0,
             HashMap::new(),
         );
-        for protection in all_protections.unwrap().into_iter() {
-            shop_inventory.add_item(Uuid::new_v4(), Item::Protection(protection.into()));
+        for (slot_uuid_str, protection) in all_protections.into_iter() {
+            let slot_uuid = Uuid::parse_str(&slot_uuid_str)?;
+            shop_inventory.add_item(slot_uuid, Item::Protection(protection));
         }
-        for weapon in all_weapons.unwrap().into_iter() {
-            shop_inventory.add_item(Uuid::new_v4(), Item::Weapon(weapon.into()));
+        for (slot_uuid_str, weapon) in all_weapons.into_iter() {
+            let slot_uuid = Uuid::parse_str(&slot_uuid_str)?;
+            shop_inventory.add_item(slot_uuid, Item::Weapon(weapon));
         }
 
         Ok(Shop::new(shop_inventory))

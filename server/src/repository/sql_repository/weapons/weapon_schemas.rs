@@ -23,8 +23,8 @@ pub struct CreateWeaponSchema {
     pub courage_stat_modifier: i8,
 }
 
-impl From<Weapon> for CreateWeaponSchema {
-    fn from(value: Weapon) -> Self {
+impl From<&Weapon> for CreateWeaponSchema {
+    fn from(value: &Weapon) -> Self {
         Self {
             uuid: Uuid::new_v4(),
             name: value.name().to_string(),
