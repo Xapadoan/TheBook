@@ -45,8 +45,8 @@ impl fmt::Display for WarriorManagementChoice {
 pub fn warriors_view(session: &Session) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
     loop {
-        let player: Player = fetcher.get("/player")?;
-        let warriors: Vec<&Warrior> = player.warriors()
+        let warriors: Vec<Warrior> = fetcher.get("/player/warriors")?;
+        let warriors: Vec<&Warrior> = warriors
             .iter()
             .filter(|w| w.current_tournament().is_none())
             .collect();

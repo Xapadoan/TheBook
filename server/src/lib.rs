@@ -78,6 +78,7 @@ mod http {
             mod routes;
             mod remove_from_replay;
             mod read;
+            mod read_all;
             mod level_up;
             mod replace_weapon;
             mod replace_protection;

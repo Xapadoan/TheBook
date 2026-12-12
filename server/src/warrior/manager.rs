@@ -27,7 +27,8 @@ where T:
     pub fn new(repo: &'a T) -> Self {
         Self { repo }
     }
-    pub async fn apply_passive_healing(&self, warrior_uuids: &[Uuid], trx: &mut Transaction<'a, MySql>) -> Result<(), WarriorManagerError> {
+    pub async fn apply_passive_healing(&self, warrior_uuids: &[Uuid], trx: &mut Transaction<'a, MySql>) -> Result<Vec<Warrior>, WarriorManagerError> {
+        let mut models: Vec<Warrior> = vec![];
         for uuid in warrior_uuids {
             let warrior_model = self.repo.read_trx(uuid, trx).await?;
             let warrior = Warrior::try_from(warrior_model);
@@ -36,9 +37,14 @@ where T:
             }
             let mut warrior = warrior.unwrap();
             warrior.passive_heal();
-            self.repo.update_trx(&warrior.uuid().clone(), &UpdateWarriorSchema::from(&warrior), trx).await?;
+            let model = self.repo.update_trx(&warrior.uuid().clone(), &UpdateWarriorSchema::from(&warrior), trx).await?;
+            let warrior = Warrior::try_from(model);
+            if let Err(err) = warrior {
+                return Err(WarriorManagerError::new(&format!("Invalid warrior model {uuid}:\n{err:?}")));
+            }
+            models.push(warrior.unwrap())
         }
-        Ok(())
+        Ok(models)
     }
 }
 

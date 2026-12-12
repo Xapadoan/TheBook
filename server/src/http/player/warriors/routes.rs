@@ -4,7 +4,7 @@ use axum::{
     routing::{get, patch, post}, Router
 };
 
-use crate::http::{app::AppState, middlewares::get_player_warrior};
+use crate::http::{app::AppState, middlewares::get_player_warrior, player::warriors::read_all::read_all_warriors};
 
 use super::{
     gen_random_warrior::gen_random_warrior,
@@ -25,6 +25,7 @@ pub fn player_warriors_routes() -> Router<Arc<AppState>> {
         .route("/remove-from-replay", patch(remove_warrior_from_replay))
         .layer(axum::middleware::from_fn(get_player_warrior));
     Router::new()
+        .route("/", get(read_all_warriors))
         .route("/random", post(gen_random_warrior))
         .nest("/:warrior_id", single_warrior_routes)
 }
