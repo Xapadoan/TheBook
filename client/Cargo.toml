@@ -11,3 +11,4 @@ shared = { path = "../shared" }
 ureq = { version = "2.10", features = ["json"] }
 dotenv = "0.15"
 log = "0.4.35"
+pretty-console = "1.0.3"

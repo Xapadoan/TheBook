@@ -43,6 +43,7 @@ mod show {
         mod show_item;
         mod show_body_part;
         mod show_body;
+        mod show_health;
     
         pub use main::{ShowSelf, ShowSelfExtended};
     }
@@ -70,6 +71,8 @@ mod show {
     mod show_turn_summary;
     mod character_sheet;
     pub use character_sheet::CharacterSheet;
+    mod progress_bar;
+    pub use progress_bar::{ProgressBar, ProgressBarError};
 
     pub use main::*;
 }
