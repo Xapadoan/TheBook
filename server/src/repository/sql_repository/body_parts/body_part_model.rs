@@ -90,6 +90,7 @@ pub struct BodyPartModel {
     pub protection_uuid: Option<String>,
 }
 
+#[derive(Debug)]
 pub struct BodyPartFinalModel {
     pub body_part_model: BodyPartModel,
     pub protection_model: Option<ProtectionModel>,

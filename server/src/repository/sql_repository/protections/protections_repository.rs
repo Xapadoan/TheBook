@@ -88,7 +88,7 @@ impl RepositoryReadTrx<ProtectionModel> for ProtectionsRepository {
         let protection = sqlx::query_as!(
 			ProtectionModel,
 			"SELECT * FROM protections WHERE uuid = ? LIMIT 1",
-			&uuid.to_string()
+			uuid.to_string()
 		).fetch_one(&mut **trx).await?;
 
 		Ok(protection)

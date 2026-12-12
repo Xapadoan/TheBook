@@ -173,8 +173,9 @@ impl RepositoryReadTrx<BodyPartFinalModel> for BodyPartsRepository {
 		if body_part_model.protection_uuid.is_none() {
 			return Ok(BodyPartFinalModel { body_part_model, protection_model: None });
 		}
+		let protection_uuid = Uuid::parse_str(body_part_model.protection_uuid.as_ref().unwrap())?;
 		let protection_repo = ProtectionsRepository::new();
-		let protection_model: ProtectionModel = protection_repo.read_trx(uuid, trx).await?;
+		let protection_model: ProtectionModel = protection_repo.read_trx(&protection_uuid, trx).await?;
 
 		Ok(BodyPartFinalModel { body_part_model, protection_model: Some(protection_model) })
 	}

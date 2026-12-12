@@ -23,29 +23,29 @@ pub async fn session_auth(
 ) -> Result<Response, StatusCode> {
     match get_session_uuid(&headers) {
         Some(uuid) => {
-            eprintln!("[DEBUG] Reading session {}", uuid.to_string());
+            eprintln!("[DEBUG][session_auth] Reading session {}", uuid.to_string());
             let session_manager = SessionManager::build();
             if session_manager.is_err() {
-                eprintln!("[ERROR] Failed to create session manager");
+                eprintln!("[ERROR][session_auth] Failed to create session manager");
                 return Err(StatusCode::INTERNAL_SERVER_ERROR);
             }
             let session_manager = session_manager.unwrap();
             let session = session_manager.read_session(&uuid).await;
             if let Err(err) = session {
-                eprintln!("[ERROR] Session Error: {err}");
+                eprintln!("[ERROR][session_auth] Session Error: {err}");
                 return Err(StatusCode::NOT_FOUND);
             }
             let session = session.unwrap();
             let player_repository = PlayersRepository::new(state.db_pool());
             let mut trx = state.db_pool().begin().await.map_err(|err| {
-                eprintln!("[ERROR][auth] Failed to begin transaction:\n{err:?}");
+                eprintln!("[ERROR][session_auth] Failed to begin transaction:\n{err:?}");
                 StatusCode::INTERNAL_SERVER_ERROR
             })?;
             let player_model = player_repository.read_trx(session.player_uuid(), &mut trx).await.map_err(|err| {
                 StatusCode::NOT_FOUND
             })?;
             let player = Player::try_from(player_model).map_err(|err| {
-                eprintln!("[ERROR][auth] Player Model Error:\n{err:?}");
+                eprintln!("[ERROR][session_auth] Player Model Error:\n{err:?}");
                 StatusCode::INTERNAL_SERVER_ERROR
             })?;
             req.extensions_mut().insert(player);

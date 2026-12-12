@@ -41,6 +41,7 @@ pub mod replay {
 mod http {
     mod app;
     pub use app::run_server;
+    mod transaction;
     mod middlewares {
         mod auth;
         pub use auth::session_auth;
