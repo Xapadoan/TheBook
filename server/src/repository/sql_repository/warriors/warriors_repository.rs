@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::repository::{
     RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, RepositoryUpdate, sql_repository::{
-        RepositorySearchTrx, RepositoryUpdateTrx, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+        RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
     },
 };
 
@@ -179,13 +179,8 @@ impl<'a> RepositoryReadTrx<WarriorFinalModel> for WarriorsRepository<'a> {
         let warrior = WarriorsQueryBuilder::read_query(uuid)
             .fetch_one(&mut **trx)
             .await?;
-        let body_parts = BodyPartsQueryBuilder::read_entire_body_query(&uuid)
-            .fetch_all(&mut **trx)
-            .await?;
-        let body_parts = body_parts
-            .into_iter()
-            .map(|part| { BodyPartFinalModel::new(part, None) })
-            .collect();
+        let bodies_repo = BodiesRepository::new();
+        let body_parts = bodies_repo.read_trx(uuid, trx).await?;
         let weapon = match &warrior.weapon_uuid {
             None => None,
             Some(weapon_uuid) => {

@@ -10,6 +10,7 @@ use crate::repository::{
             body_schemas::{CreateBodySchema, UpdateBodySchema}
         },
         body_parts::{BodyPartFinalModel, BodyPartModel, BodyPartsRepository},
+        protections::ProtectionsRepository,
         trx_repository::{RepositoryDeleteTrx, RepositoryReadTrx, RepositoryUpdateTrx}
     }
 };
@@ -47,14 +48,24 @@ impl RepositoryCreateTrx<BodyModel, CreateBodySchema> for BodiesRepository {
 
 impl RepositoryReadTrx<BodyModel> for BodiesRepository {
 	async fn read_trx<'a>(&self, warrior_uuid: &Uuid, trx: &mut Transaction<'a, MySql>) -> Result<BodyModel, RepositoryError> {
-		println!("[WARN][BodyPartsRepository.read_entire_body] This does not read protections (yet)");
-		let body = sqlx::query_as!(
+		let tmp_model = sqlx::query_as!(
 			BodyPartModel,
 			"SELECT * FROM body_parts WHERE warrior_uuid = ?",
 			warrior_uuid.to_string(),
-		).try_map(|row| {
-			Ok(BodyPartFinalModel::new(row, None))
-		}).fetch_all(&mut **trx).await?;
+		).fetch_all(&mut **trx).await?;
+
+        let protections_repo = ProtectionsRepository::new();
+        let mut body = vec![];
+        for part in tmp_model {
+            let mut protection_model = None;
+            if let Some(uuid_str) = part.protection_uuid.as_ref() {
+                let p_uuid = Uuid::parse_str(uuid_str)?;
+                let model = protections_repo.read_trx(&p_uuid, trx).await?;
+                protection_model = Some(model)
+            }
+
+            body.push(BodyPartFinalModel::new(part, protection_model));
+        }
 
 		Ok(body)
 	}
