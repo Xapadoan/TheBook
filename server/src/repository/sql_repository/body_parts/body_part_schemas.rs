@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use super::BodyPartKindColumnData;
 
+#[derive(Debug)]
 pub struct CreateBodyPartSchema {
     pub uuid: Uuid,
     pub warrior_uuid: Uuid,

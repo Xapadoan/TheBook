@@ -1,11 +1,23 @@
 use std::{collections::HashMap, fmt::Debug};
 
-use shared::warrior::body::{Body, body_part::{ALL_BODY_PARTS, OptionalBodyPart}};
+use shared::warrior::{Warrior, body::{Body, body_part::{ALL_BODY_PARTS, OptionalBodyPart}}};
+use uuid::Uuid;
 
 use crate::repository::sql_repository::body_parts::{CreateBodyPartSchema, UpdateBodyPartSchema};
 
 
-pub type CreateBodySchema = Vec<CreateBodyPartSchema>;
+#[derive(Debug)]
+pub struct CreateBodySchema(pub Vec<CreateBodyPartSchema>);
+impl CreateBodySchema {
+    pub fn new(warrior_uuid: &Uuid) -> Self {
+        let parts: Vec<CreateBodyPartSchema> = ALL_BODY_PARTS
+            .iter()
+            .map(|kind| { CreateBodyPartSchema::new(&kind, warrior_uuid) })
+            .collect();
+
+        Self(parts)
+    }
+}
 
 #[derive(Debug)]
 pub struct UpdateBodySchema(pub HashMap<String, UpdateBodyPartSchema>);

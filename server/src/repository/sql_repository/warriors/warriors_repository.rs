@@ -3,8 +3,8 @@ use sqlx::{MySql, Pool, QueryBuilder as SQLXQueryBuilder, Row, Transaction, mysq
 use uuid::Uuid;
 
 use crate::repository::{
-    RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, RepositoryUpdate, sql_repository::{
-        RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, body_parts::{BodyPartFinalModel, BodyPartsQueryBuilder}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+    RepositoryCreate, RepositoryDelete, RepositoryError, RepositoryRead, sql_repository::{
+        RepositorySearchTrx, RepositoryUpdateTrx, bodies::{BodiesRepository, CreateBodySchema}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
     },
 };
 
@@ -129,9 +129,10 @@ impl<'a> WarriorsRepository<'a> {
         WarriorsQueryBuilder::create_query(&warrior_schema)
             .execute(&mut **trx)
             .await?;
-        BodyPartsQueryBuilder::create_entire_body_query(&warrior_schema.uuid)
-                .execute(&mut **trx)
-                .await?;
+
+        let bodies_repo = BodiesRepository::new();
+        let body_schema = CreateBodySchema::new(&warrior_schema.uuid);
+        bodies_repo.create_trx(&body_schema, trx).await?;
         
         self.read_trx(&warrior_schema.uuid, trx).await
     }
@@ -143,9 +144,9 @@ impl<'a> RepositoryCreate<Warrior, CreateWarriorSchema> for WarriorsRepository<'
         WarriorsQueryBuilder::create_query(item)
             .execute(&mut *trx)
             .await?;
-        BodyPartsQueryBuilder::create_entire_body_query(&item.uuid)
-            .execute(&mut *trx)
-            .await?;
+        let bodies_repo = BodiesRepository::new();
+        let body_schema = CreateBodySchema::new(&item.uuid);
+        bodies_repo.create_trx(&body_schema, &mut trx).await?;
         trx.commit().await?;
         
         self.read(&item.uuid).await
@@ -156,9 +157,9 @@ impl<'a> RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema> for Warrior
         WarriorsQueryBuilder::create_query(item)
             .execute(&mut **trx)
             .await?;
-        BodyPartsQueryBuilder::create_entire_body_query(&item.uuid)
-            .execute(&mut **trx)
-            .await?;
+        let bodies_repo = BodiesRepository::new();
+        let body_schema = CreateBodySchema::new(&item.uuid);
+        bodies_repo.create_trx(&body_schema, trx).await?;
 
         self.read_trx(&item.uuid, trx).await
     }

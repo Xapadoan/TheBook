@@ -58,7 +58,7 @@ where
         Ok(None)
     }
     async fn build_random(&self) -> Result<Tournament, TournamentManagerError> {
-        println!("Building random tournament");
+        println!("[DEBUG] Building random tournament");
         let tournament = Tournament::random();
         let tournament_schema = CreateTournamentSchema::from(tournament);
         let created_tournament = self.repo.create(&tournament_schema).await?;

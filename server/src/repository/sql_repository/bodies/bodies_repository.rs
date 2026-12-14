@@ -25,16 +25,16 @@ impl BodiesRepository {
 
 impl RepositoryCreateTrx<BodyModel, CreateBodySchema> for BodiesRepository {
     async fn create_trx<'a>(&self, schema: &CreateBodySchema, trx: &mut Transaction<'a, MySql>) -> Result<BodyModel, RepositoryError> {
-        if schema.len() == 0 {
+        if schema.0.len() == 0 {
             return Ok(vec![])
         }
-        if schema.len() > ALL_BODY_PARTS.len() {
-            return Err(RepositoryError::new(format!("Too much body parts for a single body ({})", schema.len())));
+        if schema.0.len() > ALL_BODY_PARTS.len() {
+            return Err(RepositoryError::new(format!("Too much body parts for a single body ({})", schema.0.len())));
         }
-		let warrior_uuid = schema[0].warrior_uuid.clone();
+		let warrior_uuid = schema.0[0].warrior_uuid.clone();
 
         let mut query: QueryBuilder<MySql> = QueryBuilder::new("INSERT INTO body_parts (uuid, warrior_uuid, kind)");
-        query.push_values(schema, |mut q, part_schema| {
+        query.push_values(&schema.0, |mut q, part_schema| {
             q.push_bind(part_schema.uuid.to_string());
             q.push_bind(part_schema.warrior_uuid.to_string());
             q.push_bind(part_schema.kind.to_string());

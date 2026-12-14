@@ -154,7 +154,7 @@ pub mod repository {
             mod body_model;
             pub use body_model::BodyModel;
             mod body_schemas;
-            pub use body_schemas::UpdateBodySchema;
+            pub use body_schemas::{UpdateBodySchema, CreateBodySchema};
             mod bodies_repository;
             pub use bodies_repository::BodiesRepository;
         }
@@ -164,7 +164,7 @@ pub mod repository {
             mod body_part_schemas;
             pub use body_part_schemas::{CreateBodyPartSchema, UpdateBodyPartSchema};
             mod body_parts_repository;
-            pub use body_parts_repository::{BodyPartsRepository, BodyPartsQueryBuilder};
+            pub use body_parts_repository::BodyPartsRepository;
         }
         pub mod warriors {
             mod warrior_model;
@@ -199,7 +199,6 @@ pub mod repository {
             pub use tournament_replays_schemas::CreateTournamentReplaySchema;
             mod tournaments_replays_repository;
             pub use tournaments_replays_repository::TournamentsReplaysRepository;
-            mod tournaments_replays_search_params;
         }
         pub mod tournaments_warriors {
             mod tournament_warrior_model;
