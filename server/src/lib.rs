@@ -204,7 +204,7 @@ pub mod repository {
             mod tournament_warrior_schemas;
             pub use tournament_warrior_schemas::CreateTournamentWarriorSchema;
             mod tournaments_warriors_repository;
-            pub use tournaments_warriors_repository::{TournamentsWarriorsQueryBuilder, TournamentsWarriorsRepository};
+            pub use tournaments_warriors_repository::TournamentsWarriorsRepository;
         }
         pub mod players_inventories {
             mod player_inventories_search_params;

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sqlx::{MySql, Pool, Transaction, mysql::MySqlArguments, query::{Map, Query}};
+use sqlx::{MySql, Pool, Transaction};
 use uuid::Uuid;
 
 use crate::repository::{
@@ -14,94 +14,6 @@ use crate::repository::{
 };
 
 use super::{CreateTournamentWarriorSchema, TournamentWarriorModel};
-
-pub struct TournamentsWarriorsQueryBuilder;
-impl TournamentsWarriorsQueryBuilder {
-    fn search_one_query(
-        tournament_uuid: &Uuid,
-        player_uuid: &Uuid,
-        warrior_uuid: &Uuid,
-    ) -> Map<
-        'static,
-        MySql,
-        impl FnMut(sqlx::mysql::MySqlRow) -> Result<TournamentWarriorModel, sqlx::Error>,
-        MySqlArguments
-    > {
-        sqlx::query_as!(
-            TournamentWarriorModel,
-            "SELECT * FROM tournaments_warriors WHERE \
-                tournament_uuid = ? \
-                AND player_uuid = ? \
-                AND warrior_uuid = ? \
-            LIMIT 1",
-            tournament_uuid.to_string(),
-            player_uuid.to_string(),
-            warrior_uuid.to_string(),
-        )
-    }
-
-    fn list_contestants_query(tournament_uuid: &Uuid) -> Map<
-        'static,
-        MySql,
-        impl FnMut(sqlx::mysql::MySqlRow) -> Result<TournamentWarriorModel, sqlx::Error>,
-        MySqlArguments
-    > {
-        sqlx::query_as!(
-            TournamentWarriorModel,
-            "SELECT * FROM tournaments_warriors WHERE tournament_uuid = ?",
-            tournament_uuid.to_string()
-        )
-    }
-}
-impl QueryBuilder for TournamentsWarriorsQueryBuilder {
-    type Model = TournamentWarriorModel;
-    type CreateSchema = CreateTournamentWarriorSchema;
-    type UpdateSchema = ();
-
-    fn create_query(item: &Self::CreateSchema) -> Query<'static, MySql, MySqlArguments> {
-        sqlx::query!(
-            "INSERT INTO tournaments_warriors (\
-                uuid,\
-                tournament_uuid,\
-                player_uuid,\
-                warrior_uuid\
-            ) VALUES (?, ?, ?, ?)",
-            item.uuid.to_string(),
-            item.tournament_uuid.to_string(),
-            item.player_uuid.to_string(),
-            item.warrior_uuid.to_string(),
-        )
-    }
-    fn read_query(uuid: &Uuid) -> Map<
-            'static,
-            MySql,
-            impl FnMut(sqlx::mysql::MySqlRow) -> Result<Self::Model, sqlx::Error>,
-            MySqlArguments
-        > {
-        sqlx::query_as!(
-            Self::Model,
-            "SELECT * FROM tournaments_warriors WHERE uuid = ? LIMIT 1",
-            uuid.to_string(),
-        )
-    }
-    fn list_query() -> sqlx::query::Map<
-            'static,
-            MySql,
-            impl FnMut(sqlx::mysql::MySqlRow) -> Result<Self::Model, sqlx::Error>,
-            MySqlArguments
-        > {
-        sqlx::query_as!(
-            Self::Model,
-            "SELECT * FROM tournaments_warriors"
-        )
-    }
-    fn update_query(_: &Uuid, _: &Self::UpdateSchema) -> Query<'static, MySql, MySqlArguments> {
-        panic!("This is for trait compatibility, you should never update this data")
-    }
-    fn delete_query(uuid: &Uuid) -> Query<'static, MySql, MySqlArguments> {
-        sqlx::query!("DELETE FROM tournaments_warriors WHERE uuid = ?", uuid)
-    }
-}
 
 pub struct TournamentsWarriorsRepository<'a> {
     db_pool: &'a Pool<MySql>,
@@ -148,10 +60,16 @@ impl<'a> RepositoryCreate<TournamentWarriorModel, CreateTournamentWarriorSchema>
     async fn create(&self, item: &CreateTournamentWarriorSchema) -> Result<TournamentWarriorModel, RepositoryError> {
         let mut trx = self.db_pool.begin().await?;
 
-        let existing_entry = TournamentsWarriorsQueryBuilder::search_one_query(
-            &item.tournament_uuid,
-            &item.player_uuid,
-            &item.warrior_uuid,
+        let existing_entry = sqlx::query_as!(
+            TournamentWarriorModel,
+            "SELECT * FROM tournaments_warriors WHERE \
+                tournament_uuid = ? \
+                AND player_uuid = ? \
+                AND warrior_uuid = ? \
+            LIMIT 1",
+            item.tournament_uuid.to_string(),
+            item.player_uuid.to_string(),
+            item.warrior_uuid.to_string(),
         )
             .fetch_optional(&mut *trx)
             .await?;
@@ -179,11 +97,26 @@ impl<'a> RepositoryCreate<TournamentWarriorModel, CreateTournamentWarriorSchema>
                 // TODO: This is weird, why is there a column in warriors table when there is a specific table.
                 let warriors_repo = WarriorsRepository::new(self.db_pool);
                 warriors_repo.update_trx(&item.warrior_uuid, &warrior_update_schema, &mut trx).await?;
-                TournamentsWarriorsQueryBuilder::create_query(item)
+                sqlx::query!(
+                    "INSERT INTO tournaments_warriors (\
+                        uuid,\
+                        tournament_uuid,\
+                        player_uuid,\
+                        warrior_uuid\
+                    ) VALUES (?, ?, ?, ?)",
+                    item.uuid.to_string(),
+                    item.tournament_uuid.to_string(),
+                    item.player_uuid.to_string(),
+                    item.warrior_uuid.to_string(),
+                )
                     .execute(&mut *trx)
                     .await?;
 
-                let created_entry = TournamentsWarriorsQueryBuilder::read_query(&item.uuid)
+                let created_entry = sqlx::query_as!(
+                    TournamentWarriorModel,
+                    "SELECT * FROM tournaments_warriors WHERE uuid = ? LIMIT 1",
+                    item.uuid.to_string(),
+                )
                     .fetch_one(&mut *trx)
                     .await?;
 
