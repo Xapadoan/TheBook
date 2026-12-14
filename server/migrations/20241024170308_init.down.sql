@@ -1,5 +1,7 @@
 -- Add down migration script here
 
+DROP TABLE players_replays;
+DROP TABLE tournaments_replays;
 DROP TABLE new_weapons;
 DROP TABLE new_protections;
 DROP TABLE weapons;

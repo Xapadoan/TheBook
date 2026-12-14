@@ -57,7 +57,6 @@ where
             eprintln!("[ERROR] tournament {} could not run", tournament.uuid());
         }
         warriors_manager.apply_passive_healing(&tournament.contestants_ids(), &mut trx).await?;
-        eprintln!("[WARN] Bot Player should be deleted no matter what happens, this is not the case");
         let bot_player = gen_bot_player(
             tournament,
             players_repo,

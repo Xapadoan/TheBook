@@ -1,4 +1,4 @@
-use std::{env, println, process};
+use std::{env, process};
 
 use server::{Config, run};
 

@@ -86,6 +86,12 @@ mod http {
             mod gen_random_warrior;
             pub use routes::player_warriors_routes;
         }
+        mod replays {
+            mod routes;
+            mod search;
+            mod read;
+            pub use routes::player_replays_routes;
+        }
     }
     mod tournaments {
         mod routes;
@@ -94,7 +100,6 @@ mod http {
     }
     mod replays {
         mod routes;
-        mod read;
         mod fight;
         pub use routes::replay_routes;
     }
@@ -187,6 +192,15 @@ pub mod repository {
             mod tournaments_repository;
             pub use tournaments_repository::{TournamentsRepository, TournamentSearchParams};
         }
+        pub mod tournaments_replays {
+            mod tournament_replay_model;
+            pub use tournament_replay_model::TournamentReplayModel;
+            mod tournament_replays_schemas;
+            pub use tournament_replays_schemas::CreateTournamentReplaySchema;
+            mod tournaments_replays_repository;
+            pub use tournaments_replays_repository::TournamentsReplaysRepository;
+            mod tournaments_replays_search_params;
+        }
         pub mod tournaments_warriors {
             mod tournament_warrior_model;
             pub use tournament_warrior_model::TournamentWarriorModel;
@@ -213,6 +227,16 @@ pub mod repository {
             };
             mod players_inventories_repository;
             pub use players_inventories_repository::{PlayersInventoriesRepository, PlayersInventoriesQueryBuilder};
+        }
+
+        pub mod players_replays {
+            mod player_replay_model;
+            mod players_replays_repository;
+            pub use players_replays_repository::PlayersReplaysRepository;
+            mod players_replays_schemas;
+            pub use players_replays_schemas::{CreatePlayerReplaySchema, UpdatePlayerReplaySchema};
+            mod players_replays_search_params;
+            pub use players_replays_search_params::PlayersReplaysSearchParams;
         }
         mod pool;
         pub use pool::gen_pool;

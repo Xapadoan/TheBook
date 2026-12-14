@@ -183,3 +183,19 @@ CREATE TABLE tournaments_warriors (
     CONSTRAINT FK_tournaments_warriors_player_uuid FOREIGN KEY (player_uuid) REFERENCES players(uuid) ON DELETE CASCADE,
     CONSTRAINT FK_tournaments_warriors_warrior_uuid FOREIGN KEY (warrior_uuid) REFERENCES warriors(uuid) ON DELETE CASCADE
 );
+
+CREATE TABLE tournaments_replays (
+    uuid CHAR(36) NOT NULL PRIMARY KEY,
+    tournament_uuid CHAR(36) NOT NULL,
+    CONSTRAINT FK_tournaments_replays_tournament_uuid FOREIGN KEY (tournament_uuid) REFERENCES tournaments(uuid) ON DELETE CASCADE
+);
+
+CREATE TABLE players_replays (
+    uuid CHAR(36) NOT NULL PRIMARY KEY,
+    replay_uuid CHAR(36) NOT NULL,
+    player_uuid CHAR(36) NOT NULL,
+    last_seen_at TIMESTAMP,
+    CONSTRAINT FK_players_replays_player_uuid FOREIGN KEY (player_uuid) REFERENCES players(uuid) ON DELETE CASCADE,
+    CONSTRAINT FK_players_replays_replay_uuid FOREIGN KEY (replay_uuid) REFERENCES tournaments_replays(uuid) ON DELETE CASCADE,
+    CONSTRAINT U_players_replays_replay_uuid_player_uuid UNIQUE KEY (replay_uuid, player_uuid)
+);

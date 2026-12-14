@@ -50,11 +50,11 @@ where
         let all_tournaments = self.repo.list(&TournamentSearchParams { already_started: false }).await?;
         for tournament in all_tournaments {
             if !tournament.is_full() {
-                println!("Found tournament: {}", tournament.uuid());
+                eprintln!("[DEBUG] Found tournament: {}", tournament.uuid());
                 return Ok(Some(tournament))
             }
         }
-        println!("Found no tournaments");
+        eprintln!("[DEBUG] Found no tournaments");
         Ok(None)
     }
     async fn build_random(&self) -> Result<Tournament, TournamentManagerError> {

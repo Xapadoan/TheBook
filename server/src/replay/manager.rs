@@ -20,21 +20,21 @@ use crate::tournament::manager::{TournamentManager, TournamentManagerError};
 pub const REPLAY_ROOT_DIR: &'static str = "data/replays";
 
 pub struct ReplayManager {
-    tournament_uuid: Uuid,
+    replay_uuid: Uuid,
 }
 
 impl ReplayManager {
-    pub fn new(tournament_uuid: &Uuid) -> Self {
+    pub fn new(replay_uuid: Uuid) -> Self {
         Self {
-            tournament_uuid: tournament_uuid.clone()
+            replay_uuid
         }
     }
 }
 
 impl ReplayManager {
-    pub fn get_tournament_replay(&self) -> Result<Tournament, ReplayManagerError> {
+    pub fn get_replay(&self) -> Result<Tournament, ReplayManagerError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(self.tournament_uuid.to_string());
+        path.push(self.replay_uuid.to_string());
         path.push("initial_state.replay");
         let serialized_tournament = fs::read_to_string(path)?;
         let tournament: Tournament = serde_json::from_str(&serialized_tournament)?;
@@ -43,7 +43,7 @@ impl ReplayManager {
 
     pub fn get_round_summary(&self, round_index: u8) -> Result<Vec<FightReplaySummary>, ReplayManagerError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(self.tournament_uuid.to_string());
+        path.push(self.replay_uuid.to_string());
         path.push(&format!("round_{round_index}"));
         path.push("summary.replay");
         let serialized_summaries = fs::read_to_string(path)?;
@@ -53,7 +53,7 @@ impl ReplayManager {
 
     pub fn get_fight_replay(&self, fight_summary: &FightReplaySummary) -> Result<FightReplay, ReplayManagerError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(self.tournament_uuid.to_string());
+        path.push(self.replay_uuid.to_string());
         path.push(fight_summary.replay_uuid().to_string());
         path.push("turns.replay");
         let serialized_turns = fs::read_to_string(path)?;
@@ -68,7 +68,7 @@ impl ReplayManager {
 
     pub async fn get_fight_warriors(&self, fight_summary: &FightReplaySummary) -> Result<(Warrior, Warrior), ReplayManagerError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(self.tournament_uuid.to_string());
+        path.push(self.replay_uuid.to_string());
         path.push(fight_summary.replay_uuid().to_string());
         let warriors_repo: FileRepository<Warrior> = FileRepository::build(path)?;
         let blue_corner = warriors_repo.read(fight_summary.blue_corner_uuid()).await?;

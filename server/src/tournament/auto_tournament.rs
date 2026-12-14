@@ -100,18 +100,18 @@ impl AutoTournament for Tournament {
         B: RepositoryUpdateTrx<BodyModel, UpdateBodySchema>
     {
         eprintln!("[DEBUG] Starting tournament {}", self.uuid());
-        let tournament_replay_builder = TournamentReplayBuilder::build(self.uuid())?;
-        tournament_replay_builder.write_tournament_init_state(&self)?;
+        let tournament_replay_builder = TournamentReplayBuilder::build()?;
+        tournament_replay_builder.write_tournament_init_state(&self, trx).await?;
         let mut round_index = 0;
         let mut remaining_contestants_ids = self.contestants_ids();
         while remaining_contestants_ids.len() > 1 {
             let mut round_replay_builder = RoundReplayBuilder::build(
-                self.uuid(),
+                tournament_replay_builder.replay_uuid(),
                 round_index,
             )?;
             let pairs = self.gen_random_pairs(&mut remaining_contestants_ids);
             for pair in pairs {
-                let mut fight_replay_builder = FightReplayBuilder::build(self.uuid())?;
+                let mut fight_replay_builder = FightReplayBuilder::build(tournament_replay_builder.replay_uuid())?;
                 let warrior1_model = warriors_repo.read_trx(&pair.0, trx).await?;
                 let mut warrior1 = Warrior::try_from(warrior1_model)?;
                 let warrior2_model = warriors_repo.read_trx(&pair.1, trx).await?;

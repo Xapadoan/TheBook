@@ -72,7 +72,7 @@ mod show {
     mod character_sheet;
     pub use character_sheet::CharacterSheet;
     mod progress_bar;
-    pub use progress_bar::{ProgressBar, ProgressBarError};
+    pub use progress_bar::ProgressBar;
 
     pub use main::*;
 }

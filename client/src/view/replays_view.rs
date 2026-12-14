@@ -19,15 +19,20 @@ use super::view_error::ViewError;
 pub fn replays_view(session: &Session) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
     let player: Player = fetcher.get("/player")?;
-    let mut map: HashMap<Uuid, Vec<Uuid>> = fetcher.get("/player/tournaments/new-replays")?;
-    for (tournament_uuid, warrior_uuids) in map.iter_mut() {
+    let replays_uuids: Vec<Uuid> = fetcher.get("/player/replays")?;
+    for replay_uuid in replays_uuids {
         let tournament_replay: Tournament = fetcher.get(
-            format!("/replays/{}", tournament_uuid.to_string()).as_str()
+            format!("/player/replays/{}", replay_uuid.to_string()).as_str()
         )?;
+        let warriors_uuids = tournament_replay.contestants().get(player.uuid());
+        if let None = warriors_uuids {
+            continue;
+        }
+        let warriors_uuids = warriors_uuids.unwrap();
         let show_replay = prompt_bool(&format!(
             "The {} tournament ended, {} of your warriors were there do you want to see what happened ?",
             tournament_replay.name(),
-            warrior_uuids.len(),
+            warriors_uuids.len(),
         ))?;
         if !show_replay {
             continue;
@@ -35,7 +40,7 @@ pub fn replays_view(session: &Session) -> Result<(), ViewError> {
 
         let mut warriors: Vec<&Warrior> = player.warriors()
             .iter()
-            .filter(|w| warrior_uuids.contains(w.uuid()))
+            .filter(|w| warriors_uuids.contains(w.uuid()))
             .collect();
         'show_warrior: loop {
             let warrior = swap_select_with_keys(
@@ -48,7 +53,7 @@ pub fn replays_view(session: &Session) -> Result<(), ViewError> {
             }
             let warrior = warrior.unwrap();
             let number_of_rounds = tournament_replay.number_of_rounds();
-            show_warrior_tournament(&fetcher, tournament_uuid, warrior, number_of_rounds)?;
+            show_warrior_tournament(&fetcher, &replay_uuid, warrior, number_of_rounds)?;
             fetcher.patch::<(), ()>(
                 format!("/player/warriors/{}/remove-from-replay", warrior.uuid().to_string()).as_str(),
                 (),
@@ -61,7 +66,7 @@ pub fn replays_view(session: &Session) -> Result<(), ViewError> {
 
 fn show_warrior_tournament(
     fetcher: &ApiFetcher,
-    tournament_uuid: &Uuid,
+    replay_uuid: &Uuid,
     warrior: &Warrior,
     number_of_rounds: usize,
 ) -> Result<(), ViewError> {
@@ -71,7 +76,7 @@ fn show_warrior_tournament(
         println!("Showing fight for round {} / {}", round_index + 1, number_of_rounds);
         let query = format!("warrior={}&round_index={round_index}", warrior.uuid().to_string());
         let fight_summary: FightReplaySummary = fetcher.get(
-            format!("/replays/{tournament_uuid}/fight-summary-for-warrior?{query}").as_str()
+            format!("/replays/{replay_uuid}/fight-summary-for-warrior?{query}").as_str()
         )?;
         let prompt: String = if fight_summary.winner().is_some_and(|uuid| &uuid == warrior.uuid()) {
             format!(
@@ -95,7 +100,7 @@ fn show_warrior_tournament(
         };
         let show_fight_replay = prompt_bool(&prompt)?;
         if show_fight_replay {
-            let path = format!("/replays/{tournament_uuid}/fight?{}", fight_summary.to_query_string());
+            let path = format!("/replays/{replay_uuid}/fight?{}", fight_summary.to_query_string());
             let (
                 fight_replay,
                 (mut warrior1, mut warrior2),

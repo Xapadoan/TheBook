@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{routing::{get, patch}, Router};
 
-use crate::http::{app::AppState, middlewares::session_auth};
+use crate::http::{app::AppState, middlewares::session_auth, player::replays::player_replays_routes};
 
 use super::{
     read::read_player,
@@ -19,5 +19,6 @@ pub fn player_routes(app_state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/sell-item/:slot_uuid", patch(sell_item))
         .nest("/tournaments", player_tournaments_routes(app_state.clone()))
         .nest("/warriors", player_warriors_routes())
+        .nest("/replays", player_replays_routes())
         .layer(axum::middleware::from_fn_with_state(app_state, session_auth))
 }

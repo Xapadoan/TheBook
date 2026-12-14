@@ -34,9 +34,9 @@ impl<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warri
 }
 
 impl FightReplayBuilder<FileRepository<Warrior>> {
-    pub fn build(tournament_uuid: &Uuid) -> Result<Self, FightReplayBuilderError> {
+    pub fn build(tournament_replay_uuid: &Uuid) -> Result<Self, FightReplayBuilderError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(tournament_uuid.clone().to_string());
+        path.push(tournament_replay_uuid.clone().to_string());
         let replay_uuid = Uuid::new_v4();
         path.push(replay_uuid.to_string());
         let repo = FileRepository::build(path)?;
