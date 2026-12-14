@@ -1,6 +1,4 @@
 mod auth {
-    mod signup;
-    pub use signup::SignUp;
     mod session {
         pub mod manager;
     }
@@ -130,7 +128,7 @@ pub mod repository {
     pub use file_repository::FileRepository;
     pub mod sql_repository {
         mod trx_repository;
-        pub use trx_repository::{TrxRepository, RepositoryCreateTrx, RepositoryUpdateTrx, RepositoryReadTrx, RepositorySearchTrx};
+        pub use trx_repository::{TrxRepository, RepositoryCreateTrx, RepositoryUpdateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryDeleteTrx};
         // Should remove and expose only top level repos
         mod query_builder;
         pub use query_builder::QueryBuilder;
@@ -182,7 +180,7 @@ pub mod repository {
             mod player_schemas;
             pub use player_schemas::{CreatePlayerSchema, UpdatePlayerSchema};
             mod players_repository;
-            pub use players_repository::{PlayersQueryBuilder, PlayersRepository};
+            pub use players_repository::PlayersRepository;
         }
         pub mod tournaments {
             mod tournament_model;

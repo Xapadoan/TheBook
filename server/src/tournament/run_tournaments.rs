@@ -14,8 +14,8 @@ use uuid::Uuid;
 
 use crate::{
     repository::{
-        RepositoryCreate, RepositoryDelete, RepositoryList, RepositoryUpdate, sql_repository::{
-            QueryBuilder, RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayerFinalModel, PlayersQueryBuilder}, players_inventories::{
+        RepositoryList, RepositoryUpdate, sql_repository::{
+            QueryBuilder, RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, RepositoryDeleteTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayerFinalModel}, players_inventories::{
                 CreatePlayerInventorySchema,
                 CreatePlayerInventorySlotSchema,
                 PlayerInventoriesSearchParams,
@@ -39,9 +39,9 @@ pub async fn run_tournaments<'a, T, P>(
 where
     T: RepositoryList<Tournament, TournamentSearchParams> +
         RepositoryUpdate<Tournament, UpdateTournamentSchema>,
-    P: RepositoryCreate<Player, CreatePlayerSchema> +
+    P: RepositoryCreateTrx<Player, CreatePlayerSchema> +
         RepositoryReadTrx<PlayerFinalModel> +
-        RepositoryDelete,
+        RepositoryDeleteTrx,
 {
     let warriors_repo = WarriorsRepository::new(db_pool);
 
@@ -97,9 +97,8 @@ where
                 items_to_delete: vec![],
             }, &mut trx).await?;
         }
-        // self.repo.delete(&uuid).await?;
+        players_repo.delete_trx(bot_player.uuid(), &mut trx).await?;
         trx.commit().await?;
-        players_repo.delete(bot_player.uuid()).await?;
     }
     Ok(())
 }
@@ -125,9 +124,11 @@ where
     let warriors_missing = tournament.max_contestants() - tournament.number_of_contestants();
 
     let player_schema = CreatePlayerSchema::new(bot_player.username());
-    PlayersQueryBuilder::create_query(&player_schema)
-        .execute(&mut **trx)
-        .await?;
+    sqlx::query!(
+        "INSERT INTO players (uuid, username) VALUES (?, ?)",
+        bot_player.uuid().to_string(),
+        bot_player.username(),
+    ).execute(&mut **trx).await?;
     let mut i = 0;
     while i < warriors_missing {
     let weapon_schema = CreateWeaponSchema::from(&Weapon::random());
