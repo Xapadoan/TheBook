@@ -1,9 +1,9 @@
-use sqlx::{MySql, Pool, Row, Transaction, mysql::MySqlArguments, query::Query, query_builder::QueryBuilder as SQLXQueryBuilder};
+use sqlx::{MySql, Pool, Row, Transaction, query_builder::QueryBuilder as SQLXQueryBuilder};
 use uuid::Uuid;
 
 use crate::repository::{
     RepositoryCreate, RepositoryError, RepositoryRead, sql_repository::{
-        QueryBuilder, RepositoryUpdateTrx, players_inventories::PlayerInventoriesSearchParams, protections::ProtectionsQueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx}, weapons::WeaponsQueryBuilder
+        QueryBuilder, RepositoryUpdateTrx, players_inventories::PlayerInventoriesSearchParams, protections::ProtectionsRepository, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx}, weapons::WeaponsQueryBuilder
     }
 };
 
@@ -42,9 +42,8 @@ impl<'a> PlayersInventoriesRepository<'a> {
                 ));
             } else if let Some(protection_uuid) = slot.protection_uuid {
                 let protection_uuid = Uuid::parse_str(&protection_uuid)?;
-                let protection = ProtectionsQueryBuilder::read_query(&protection_uuid)
-                    .fetch_one(&mut **trx)
-                    .await?;
+                let protections_repo = ProtectionsRepository::new();
+                let protection = protections_repo.read_trx(&protection_uuid, trx).await?;
                 final_slots.push(PlayerInventorySlotFinalModel::new(
                     slot.uuid,
                     slot.inventory_uuid,

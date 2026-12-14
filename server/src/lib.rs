@@ -146,7 +146,7 @@ pub mod repository {
             mod protection_schemas;
             pub use protection_schemas::{CreateProtectionSchema, UpdateProtectionSchema};
             mod protections_repository;
-            pub use protections_repository::{ProtectionsRepository, ProtectionsQueryBuilder};
+            pub use protections_repository::ProtectionsRepository;
         }
         pub mod bodies {
             mod body_model;
