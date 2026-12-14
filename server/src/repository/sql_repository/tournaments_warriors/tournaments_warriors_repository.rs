@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use sqlx::{mysql::MySqlArguments, query::{Map, Query}, MySql, Pool};
+use sqlx::{MySql, Pool, Transaction, mysql::MySqlArguments, query::{Map, Query}};
 use uuid::Uuid;
 
 use crate::repository::{
@@ -111,9 +111,13 @@ impl<'a> TournamentsWarriorsRepository<'a> {
         Self { db_pool }
     }
 
-    pub async fn list_contestants(&self, tournament_uuid: &Uuid) -> Result<HashMap<Uuid, Vec<Uuid>>, RepositoryError> {
-        let contestants = TournamentsWarriorsQueryBuilder::list_contestants_query(tournament_uuid)
-            .fetch_all(self.db_pool)
+    pub async fn list_contestants<'b>(&self, tournament_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<HashMap<Uuid, Vec<Uuid>>, RepositoryError> {
+        let contestants = sqlx::query_as!(
+            TournamentWarriorModel,
+            "SELECT * FROM tournaments_warriors WHERE tournament_uuid = ?",
+            tournament_uuid.to_string()
+        )
+            .fetch_all(&mut **trx)
             .await?;
 
         let mut map = HashMap::new();

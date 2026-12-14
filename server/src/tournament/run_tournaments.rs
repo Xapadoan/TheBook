@@ -51,7 +51,7 @@ where
         let mut trx = db_pool.begin().await?;
         let bodies_repo = BodiesRepository::new();
         eprintln!("[DEBUG] Running tournament {} ({})", tournament.name(), tournament.uuid().to_string());
-        let contestants = tournaments_warriors_repo.list_contestants(tournament.uuid())
+        let contestants = tournaments_warriors_repo.list_contestants(tournament.uuid(), &mut trx)
             .await?;
         if let Err(_) = tournament.set_contestants(contestants) {
             eprintln!("[ERROR] tournament {} could not run", tournament.uuid());
