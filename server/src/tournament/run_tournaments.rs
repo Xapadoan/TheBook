@@ -123,7 +123,6 @@ where
 
     let warriors_missing = tournament.max_contestants() - tournament.number_of_contestants();
 
-    let player_schema = CreatePlayerSchema::new(bot_player.username());
     sqlx::query!(
         "INSERT INTO players (uuid, username) VALUES (?, ?)",
         bot_player.uuid().to_string(),
@@ -138,19 +137,19 @@ where
         let warrior = Warrior::random();
         let warrior_schema = CreateWarriorSchema::new(
             warrior,
-            &player_schema.uuid,
+            bot_player.uuid(),
             &weapon_schema.uuid,
         );
         let final_schema = warriors_repo.create_trx(&warrior_schema, trx).await?;
         let warrior = Warrior::try_from(final_schema)?;
-        tournament.add_contestant(&player_schema.uuid, &warrior)?;
+        tournament.add_contestant(bot_player.uuid(), &warrior)?;
         i += 1;
     }
 
-    let inventory_schema = CreatePlayerInventorySchema::new(&player_schema.uuid.to_string());
+    let inventory_schema = CreatePlayerInventorySchema::new(&bot_player.uuid().to_string());
     inventory_repo.create_trx(&inventory_schema, trx).await?;
 
-    let bot_player_model = players_repo.read_trx(&player_schema.uuid, trx).await?;
+    let bot_player_model = players_repo.read_trx(bot_player.uuid(), trx).await?;
     let bot_player = Player::try_from(bot_player_model)?;
 
     Ok(bot_player)

@@ -18,72 +18,6 @@ use super::{
     UpdatePlayerInventorySchema
 };
 
-pub struct PlayersInventoriesQueryBuilder;
-impl PlayersInventoriesQueryBuilder {
-    pub fn read_for_player(player_uuid: &Uuid) -> sqlx::query::Map<
-        'static,
-        sqlx::MySql,
-        impl FnMut(sqlx::mysql::MySqlRow) -> Result<PlayerInventoryModel, sqlx::Error>,
-        sqlx::mysql::MySqlArguments
-    > {
-        sqlx::query_as!(
-            PlayerInventoryModel,
-            "SELECT * FROM players_inventories WHERE player_uuid = ?",
-            player_uuid.to_string()
-        )
-    }
-}
-impl QueryBuilder for PlayersInventoriesQueryBuilder {
-    type Model = PlayerInventoryModel;
-    type CreateSchema = CreatePlayerInventorySchema;
-    type UpdateSchema = UpdatePlayerInventorySchema;
-
-    fn create_query(item: &Self::CreateSchema) -> Query<'static, MySql, MySqlArguments> {
-        sqlx::query!(
-            "INSERT INTO players_inventories (uuid, player_uuid, gold) VALUES (?, ?, ?)",
-            item.uuid,
-            item.player_uuid,
-            item.gold,
-        )
-    }
-    fn read_query(uuid: &uuid::Uuid) -> sqlx::query::Map<
-        'static,
-        sqlx::MySql,
-        impl FnMut(sqlx::mysql::MySqlRow) -> Result<Self::Model, sqlx::Error>,
-        sqlx::mysql::MySqlArguments
-    > {
-        sqlx::query_as!(
-            Self::Model,
-            "SELECT * FROM players_inventories WHERE uuid = ?",
-            uuid.to_string(),
-        )
-    }
-    fn list_query() -> sqlx::query::Map<
-            'static,
-            sqlx::MySql,
-            impl FnMut(sqlx::mysql::MySqlRow) -> Result<Self::Model, sqlx::Error>,
-            sqlx::mysql::MySqlArguments
-        > {
-        sqlx::query_as!(
-            Self::Model,
-            "SELECT * FROM players_inventories",
-        )
-    }
-    fn update_query(uuid: &uuid::Uuid, item: &Self::UpdateSchema) -> sqlx::query::Query<'static, sqlx::MySql, sqlx::mysql::MySqlArguments> {
-        sqlx::query!(
-            "UPDATE players_inventories SET gold = ? WHERE uuid = ?",
-            item.gold,
-            uuid.to_string(),
-        )
-    }
-    fn delete_query(uuid: &uuid::Uuid) -> sqlx::query::Query<'static, sqlx::MySql, sqlx::mysql::MySqlArguments> {
-        sqlx::query!(
-            "DELETE FROM players_inventories WHERE uuid = ?",
-            uuid.to_string(),
-        )
-    }
-}
-
 pub struct PlayersInventoriesRepository<'a> {
     db_pool: &'a Pool<MySql>
 }
@@ -128,17 +62,24 @@ impl<'a> PlayersInventoriesRepository<'a> {
 
 impl<'a> RepositoryCreate<PlayerInventoryFinalModel, CreatePlayerInventorySchema> for PlayersInventoriesRepository<'a> {
     async fn create(&self, item: &CreatePlayerInventorySchema) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        PlayersInventoriesQueryBuilder::create_query(item).execute(self.db_pool).await?;
+        let mut trx = self.db_pool.begin().await?;
+        self.create_trx(item, &mut trx).await?;
 
 
         let inventory_uuid = Uuid::parse_str(&item.uuid)?;
-        let created_inventory = self.read(&inventory_uuid).await?;
+        let created_inventory = self.read_trx(&inventory_uuid, &mut trx).await?;
+        trx.commit().await?;
         Ok(created_inventory)
     }
 }
 impl<'a> RepositoryCreateTrx<PlayerInventoryFinalModel, CreatePlayerInventorySchema> for PlayersInventoriesRepository<'a> {
     async fn create_trx<'b>(&self, item: &CreatePlayerInventorySchema, trx: &mut Transaction<'b, MySql>) -> Result<PlayerInventoryFinalModel, RepositoryError> {
-        PlayersInventoriesQueryBuilder::create_query(item).execute(&mut **trx).await?;
+        sqlx::query!(
+            "INSERT INTO players_inventories (uuid, player_uuid, gold) VALUES (?, ?, ?)",
+            item.uuid,
+            item.player_uuid,
+            item.gold,
+        ).execute(&mut **trx).await?;
 
         let inventory_uuid = Uuid::parse_str(&item.uuid)?;
         let created_inventory = self.read_trx(&inventory_uuid, &mut *trx).await?;

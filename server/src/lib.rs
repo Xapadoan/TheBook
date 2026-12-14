@@ -223,7 +223,7 @@ pub mod repository {
                 UpdatePlayerInventorySchema,
             };
             mod players_inventories_repository;
-            pub use players_inventories_repository::{PlayersInventoriesRepository, PlayersInventoriesQueryBuilder};
+            pub use players_inventories_repository::PlayersInventoriesRepository;
         }
 
         pub mod players_replays {
