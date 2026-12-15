@@ -1,4 +1,4 @@
-use sqlx::{MySql, Transaction, query};
+use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 
 use crate::repository::{RepositoryError, sql_repository::{RepositoryCreateTrx, RepositoryReadTrx, tournaments_replays::{CreateTournamentReplaySchema, TournamentReplayModel}}};

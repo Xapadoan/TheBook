@@ -4,12 +4,8 @@ use sqlx::{MySql, Pool, Transaction};
 use uuid::Uuid;
 
 use crate::repository::{
-    RepositoryCreate,
-    RepositoryError,
-    sql_repository::{
-        QueryBuilder,
-        RepositoryUpdateTrx,
-        warriors::{UpdateWarriorSchema, WarriorsQueryBuilder, WarriorsRepository}
+    RepositoryCreate, RepositoryError, sql_repository::{
+        RepositoryReadTrx, RepositoryUpdateTrx, warriors::{UpdateWarriorSchema, WarriorsRepository}
     }
 };
 
@@ -77,25 +73,23 @@ impl<'a> RepositoryCreate<TournamentWarriorModel, CreateTournamentWarriorSchema>
         let returned_entry = match existing_entry {
             Some(entry) => entry,
             None => {
-                let warrior_model = WarriorsQueryBuilder::read_query(&item.warrior_uuid)
-                    .fetch_one(&mut *trx)
-                    .await?;
+                let warriors_repo = WarriorsRepository::new(self.db_pool);
+                let model = warriors_repo.read_trx(&item.warrior_uuid, &mut trx).await?;
                 let warrior_update_schema = UpdateWarriorSchema::new(
-                    warrior_model.current_health,
-                    warrior_model.max_health,
+                    model.warrior_model.current_health,
+                    model.warrior_model.max_health,
                     Some(item.tournament_uuid.to_string()),
-                    warrior_model.nat_attack,
-                    warrior_model.nat_parry,
-                    warrior_model.nat_courage,
-                    warrior_model.nat_dexterity,
-                    warrior_model.nat_strength,
-                    warrior_model.last_passive_heal,
-                    warrior_model.experience,
-                    warrior_model.level,
-                    warrior_model.weapon_uuid,
+                    model.warrior_model.nat_attack,
+                    model.warrior_model.nat_parry,
+                    model.warrior_model.nat_courage,
+                    model.warrior_model.nat_dexterity,
+                    model.warrior_model.nat_strength,
+                    model.warrior_model.last_passive_heal,
+                    model.warrior_model.experience,
+                    model.warrior_model.level,
+                    model.warrior_model.weapon_uuid,
                 );
                 // TODO: This is weird, why is there a column in warriors table when there is a specific table.
-                let warriors_repo = WarriorsRepository::new(self.db_pool);
                 warriors_repo.update_trx(&item.warrior_uuid, &warrior_update_schema, &mut trx).await?;
                 sqlx::query!(
                     "INSERT INTO tournaments_warriors (\

@@ -170,7 +170,7 @@ pub mod repository {
             mod warrior_schemas;
             pub use warrior_schemas::{CreateWarriorSchema, UpdateWarriorSchema};
             mod warriors_repository;
-            pub use warriors_repository::{WarriorsRepository, WarriorsQueryBuilder};
+            pub use warriors_repository::WarriorsRepository;
             mod warriors_search_params;
             pub use warriors_search_params::WarriorsSearchParams;
         }

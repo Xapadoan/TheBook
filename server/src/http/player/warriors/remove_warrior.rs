@@ -13,10 +13,9 @@ use shared::warrior::{Warrior};
 
 use crate::http::app::AppState;
 use crate::player::warriors::TakeProtections;
-use crate::repository::sql_repository::RepositoryUpdateTrx;
+use crate::repository::sql_repository::{RepositoryDeleteTrx, RepositoryUpdateTrx};
 use crate::repository::sql_repository::players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema};
 use crate::repository::sql_repository::warriors::WarriorsRepository;
-use crate::repository::RepositoryDelete;
 
 pub async fn remove_warrior(
     State(state): State<Arc<AppState>>,
@@ -42,7 +41,7 @@ pub async fn remove_warrior(
     )
     }
     let warrior_repo = WarriorsRepository::new(state.db_pool());
-    if warrior_repo.delete(warrior.uuid()).await.is_err() {
+    if warrior_repo.delete_trx(warrior.uuid(), &mut trx).await.is_err() {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 
