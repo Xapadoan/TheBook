@@ -42,6 +42,7 @@ pub async fn session_auth(
                 StatusCode::INTERNAL_SERVER_ERROR
             })?;
             let player_model = player_repository.read_trx(session.player_uuid(), &mut trx).await.map_err(|err| {
+                eprintln!("[ERROR][session_auth] Failed to read player:\n{err:?}");
                 StatusCode::NOT_FOUND
             })?;
             let player = Player::try_from(player_model).map_err(|err| {

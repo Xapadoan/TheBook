@@ -54,17 +54,23 @@ pub async fn buy_item(
                     eprintln!("[ERROR][buy_item] Failed to create weapon:\n{err:?}");
                     StatusCode::INTERNAL_SERVER_ERROR
                 })?;
-            let created_weapon = Weapon::try_from(model).map_err(|err| { StatusCode::INTERNAL_SERVER_ERROR })?;
+            let created_weapon = Weapon::try_from(model).map_err(|err| {
+                eprintln!("[ERROR][buy_item] Failed to convert weapon model:\n{err:?}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
             Item::Weapon(created_weapon)
         },
         Item::Protection(p) => {
             let protection_repo = ProtectionsRepository::new();
             let model = protection_repo.create_trx(&CreateProtectionSchema::from(p), &mut trx).await
                 .map_err(|err| {
-                    eprintln!("[ERROR][buy_item] Failed to create weapon:\n{err:?}");
+                    eprintln!("[ERROR][buy_item] Failed to create protection:\n{err:?}");
                     StatusCode::INTERNAL_SERVER_ERROR
                 })?;
-            let created_protection = Protection::try_from(model).map_err(|err| { StatusCode::INTERNAL_SERVER_ERROR })?;
+            let created_protection = Protection::try_from(model).map_err(|err| {
+                eprintln!("[ERROR][buy_item] Failed to convert protection model:\n{err:?}");
+                StatusCode::INTERNAL_SERVER_ERROR
+            })?;
             Item::Protection(created_protection)
         },
     };

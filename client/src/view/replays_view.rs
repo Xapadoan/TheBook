@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use shared::auth::Session;
 use shared::health::IsDead;
 use shared::name::Name;

@@ -3,7 +3,6 @@ mod auth {
         pub mod manager;
     }
     mod error;
-    pub use error::AuthAPIError;
     pub use session::manager::{SessionManager, SessionManagerError};
 }
 
@@ -14,9 +13,6 @@ mod player {
         mod replace_protection;
         pub use replace_protection::ReplaceProtection;
     }
-    mod error;
-    pub use error::PlayerAPIError;
-    mod tournaments;
     mod manager;
     pub use manager::PlayerManager;
 }
@@ -109,7 +105,6 @@ mod tournament {
     pub mod manager;
     mod contestants_registerer;
     pub use contestants_registerer::ContestantsRegisterer;
-    pub mod public;
     mod bot_player_builder;
     mod fight_reward;
     mod run_tournaments;

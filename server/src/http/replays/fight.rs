@@ -1,7 +1,7 @@
-use axum::{Extension, Json, extract::{Path, Query}, http::StatusCode};
+use axum::{Json, extract::{Path, Query}, http::StatusCode};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use shared::{replay::FightReplaySummary, tournament::Tournament, unique_entity::UniqueEntity};
+use shared::replay::FightReplaySummary;
 use uuid::Uuid;
 
 use crate::replay::ReplayManager;

@@ -1,5 +1,3 @@
-use std::u8;
-
 use shared::{assault::assault_consequence::{ArmorDamages, AssaultConsequences, IndividualConsequences}, equipment::protection::{OptionalMutableProtection, Protection, ProtectionKind}, warrior::body::{body_part::{BodyPartKind, BodySide, OptionalBodyPart, OptionalMutableBodyPart}, HasBody, HasMutableBody}};
 
 use crate::common::TestAssailant;

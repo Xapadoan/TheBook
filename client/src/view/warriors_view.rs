@@ -12,7 +12,7 @@ use shared::tournament::contestant::TournamentContestant;
 use shared::unique_entity::UniqueEntity;
 use shared::warrior::body::body_part::{BodyPart, BodyPartKind, OptionalBodyPart, PROTECTABLE_BODY_PARTS};
 use shared::warrior::body::HasBody;
-use shared::warrior::{Warrior, WarriorCollection};
+use shared::warrior::Warrior;
 use uuid::Uuid;
 
 use crate::fetcher::ApiFetcher;

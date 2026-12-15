@@ -1,5 +1,3 @@
-use std::u8;
-
 use serde::{Deserialize, Serialize};
 
 use crate::dice::Dice;

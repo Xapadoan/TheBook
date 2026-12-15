@@ -4,12 +4,12 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use shared::auth::Session;
-use shared::player::{Player, PlayerBuildError};
+use shared::player::PlayerBuildError;
 use shared::random::Random;
 use shared::unique_entity::UniqueEntity;
 use uuid::Uuid;
 
-use crate::repository::{FileRepository, Repository, RepositoryCreate, RepositoryError, RepositoryRead};
+use crate::repository::{FileRepository, RepositoryCreate, RepositoryError, RepositoryRead};
 
 pub struct SessionManager {
     // This will be redis

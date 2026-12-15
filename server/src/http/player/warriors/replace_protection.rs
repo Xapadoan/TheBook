@@ -2,14 +2,18 @@ use std::sync::Arc;
 
 use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde_json::{json, Value};
-use shared::{
-    equipment::protection::Protection, inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap}, name::Name, player::Player, unique_entity::UniqueEntity, warrior::{Warrior, body::{HasBody, body_part::BodyPartKind}},
-};
+use shared::equipment::protection::Protection;
+use shared::inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap};
+use shared::name::Name;
+use shared::player::Player;
+use shared::unique_entity::UniqueEntity;
+use shared::warrior::{Warrior, body::{HasBody, body_part::BodyPartKind}};
+
 use uuid::Uuid;
 
-use crate::{
-    http::{app::AppState, transaction::{begin_transaction, commit_transaction}}, player::warriors::ReplaceProtection, repository::{Repository, sql_repository::{RepositoryUpdateTrx, bodies::{BodiesRepository, UpdateBodySchema}, players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema}, warriors::{UpdateWarriorSchema, WarriorsRepository}}}, warrior::WarriorManager,
-};
+use crate::http::{app::AppState, transaction::{begin_transaction, commit_transaction}};
+use crate::player::warriors::ReplaceProtection;
+use crate::repository::{sql_repository::{RepositoryUpdateTrx, bodies::{BodiesRepository, UpdateBodySchema}, players_inventories::{CreatePlayerInventorySlotSchema, PlayersInventoriesRepository, UpdatePlayerInventorySchema}}};
 
 pub async fn replace_protection(
     State(state): State<Arc<AppState>>,

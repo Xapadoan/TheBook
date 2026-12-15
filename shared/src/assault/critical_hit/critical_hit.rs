@@ -1,7 +1,5 @@
 // Should test the to_consequences function here
 
-use std::u8;
-
 use serde::{Deserialize, Serialize};
 
 use super::super::assailant::Assailant;

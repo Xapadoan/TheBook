@@ -1,4 +1,3 @@
-use pretty_console::Console;
 use shared::assault::attack_attempt::AttackThreshold;
 use shared::assault::parry_attempt::ParryThreshold;
 use shared::equipment::weapon::{OptionalMutableWeapon, Weapon};
@@ -10,8 +9,6 @@ use shared::warrior::body::{Body, HasBody};
 use shared::warrior::Warrior;
 
 use super::{ShowSelf, ShowSelfExtended};
-
-const HEALTH_COLOR: (u8, u8, u8) = (0, 200, 0);
 
 pub struct CharacterSheet<'a> {
     name: &'a str,

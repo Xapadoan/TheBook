@@ -1,22 +1,23 @@
 use std::error::Error;
 use std::fmt::Display;
+use std::future::Future;
 
 use uuid::Uuid;
 
 pub trait RepositoryCreate<T, K> {
-    async fn create(&self, item: &K) -> Result<T, RepositoryError>;
+    fn create(&self, item: &K) -> impl Future<Output = Result<T, RepositoryError>> + Send;
 }
 pub trait RepositoryRead<T> {
-    async fn read(&self, uuid: &Uuid) -> Result<T, RepositoryError>;
+    fn read(&self, uuid: &Uuid) -> impl Future<Output = Result<T, RepositoryError>> + Send;
 }
 pub trait RepositoryList<T, K> {
-    async fn list(&self, params: &K) -> Result<Vec<T>, RepositoryError>;
+    fn list(&self, params: &K) -> impl Future<Output = Result<Vec<T>, RepositoryError>> + Send;
 }
 pub trait RepositoryUpdate<T, K> {
-    async fn update(&self, uuid: &Uuid, item: &K) -> Result<T, RepositoryError>;
+    fn update(&self, uuid: &Uuid, item: &K) -> impl Future<Output = Result<T, RepositoryError>> + Send;
 }
 pub trait RepositoryDelete {
-    async fn delete(&self, uuid: &Uuid) -> Result<(), RepositoryError>;
+    fn delete(&self, uuid: &Uuid) -> impl Future<Output = Result<(), RepositoryError>> + Send;
 }
 
 pub trait Repository:

@@ -35,8 +35,6 @@ pub trait Rupture {
 
 #[cfg(test)]
 mod tests {
-    use std::u8;
-
     use super::*;
 
     struct TestEquipment {

@@ -1,6 +1,6 @@
 use std::{error::Error, fmt::Display};
 
-use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::{self, Warrior}};
+use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::Warrior};
 use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 

@@ -37,7 +37,7 @@ impl<T> FileRepository<T> {
     }
 }
 
-impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryRead<T> for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync> RepositoryRead<T> for FileRepository<T> {
     async fn read(&self, uuid: &Uuid) -> Result<T, RepositoryError> {
         let path = self.full_path(format!("{}.save", uuid.to_string()));
         match fs::File::open(&path) {
@@ -57,7 +57,7 @@ impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryRead<T> for FileR
         }
     }
 }
-impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryList<T, ()> for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync + Send> RepositoryList<T, ()> for FileRepository<T> {
     async fn list(&self, _: &()) -> Result<Vec<T>, RepositoryError> {
         let list = fs::read_dir(&self.path)?;
         let mut items: Vec<T> = vec![];
@@ -72,7 +72,7 @@ impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryList<T, ()> for F
         Ok(items)
     }
 }
-impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryCreate<T, T> for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync> RepositoryCreate<T, T> for FileRepository<T> {
     async fn create(&self, item: &T) -> Result<T, RepositoryError> {
         let path = self.full_path(format!("{}.save", item.uuid().to_string()));
         let str = serde_json::to_string(&item)?;
@@ -82,7 +82,7 @@ impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryCreate<T, T> for 
         Ok(item)
     }
 }
-impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryUpdate<T, T> for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync> RepositoryUpdate<T, T> for FileRepository<T> {
     async fn update(&self, uuid: &Uuid, item: &T) -> Result<T, RepositoryError> {
         let path = self.full_path(format!("{}.save", uuid.to_string()));
         let str = serde_json::to_string(&item)?;
@@ -91,7 +91,7 @@ impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryUpdate<T, T> for 
         Ok(item)
     }
 }
-impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryDelete for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync> RepositoryDelete for FileRepository<T> {
     async fn delete(&self, uuid: &Uuid) -> Result<(), RepositoryError> {
         let path = self.full_path(format!("{}.save", uuid.to_string()));
         fs::remove_file(path)?;
@@ -99,7 +99,7 @@ impl<T: Serialize + DeserializeOwned + UniqueEntity> RepositoryDelete for FileRe
     }
 }
 
-impl<T: Serialize + DeserializeOwned + UniqueEntity> Repository for FileRepository<T> {
+impl<T: Serialize + DeserializeOwned + UniqueEntity + Sync + Send> Repository for FileRepository<T> {
     type Model = T;
     type CreateSchema = T;
     type UpdateSchema = T;

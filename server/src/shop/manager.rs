@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use shared::{
-    equipment::{protection::Protection, weapon::Weapon}, inventory::{Inventory, Item, MutableItemsMap}, shop::Shop, unique_entity::UniqueEntity,
-};
+use shared::equipment::{protection::Protection, weapon::Weapon};
+use shared::inventory::{Inventory, Item, MutableItemsMap};
+use shared::shop::Shop;
 use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 

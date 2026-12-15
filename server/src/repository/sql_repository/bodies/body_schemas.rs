@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fmt::Debug};
 
-use shared::warrior::{Warrior, body::{Body, body_part::{ALL_BODY_PARTS, OptionalBodyPart}}};
+use shared::warrior::body::{Body, body_part::{ALL_BODY_PARTS, OptionalBodyPart}};
 use uuid::Uuid;
 
 use crate::repository::sql_repository::body_parts::{CreateBodyPartSchema, UpdateBodyPartSchema};
