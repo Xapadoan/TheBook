@@ -1,10 +1,10 @@
 use shared::{equipment::weapon::Weapon, random::Random, warrior::Warrior};
-use sqlx::{MySql, Pool, QueryBuilder as SQLXQueryBuilder, Row, Transaction, mysql::MySqlArguments, query::{Map, Query}};
+use sqlx::{MySql, Pool, QueryBuilder, Row, Transaction};
 use uuid::Uuid;
 
 use crate::repository::{
     RepositoryCreate, RepositoryError, RepositoryRead, sql_repository::{
-        RepositoryDeleteTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::{BodiesRepository, CreateBodySchema}, query_builder::QueryBuilder, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsQueryBuilder}
+        RepositoryDeleteTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::{BodiesRepository, CreateBodySchema}, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx}, warriors::WarriorsSearchParams, weapons::{CreateWeaponSchema, WeaponsRepository}
     },
 };
 
@@ -31,22 +31,27 @@ impl<'a> WarriorsRepository<'a> {
 
     pub async fn create_random_trx<'b>(&self, player_uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<WarriorFinalModel, RepositoryError> {
         let weapon_schema = CreateWeaponSchema::from(&Weapon::random());
-        WeaponsQueryBuilder::create_query(&weapon_schema)
-            .execute(&mut **trx)
-            .await?;
+        let weapons_repo = WeaponsRepository::new(self.db_pool);
+        let weapon_model = weapons_repo.create_trx(&weapon_schema, trx).await?;
 
         let warrior_schema = CreateWarriorSchema::new(
             Warrior::random(),
             player_uuid,
             &weapon_schema.uuid,
         );
-        self.create_trx(&warrior_schema, trx).await?;
+        let tmp_model = self.create_trx(&warrior_schema, trx).await?;
 
         let bodies_repo = BodiesRepository::new();
         let body_schema = CreateBodySchema::new(&warrior_schema.uuid);
-        bodies_repo.create_trx(&body_schema, trx).await?;
+        let body_parts_model = bodies_repo.create_trx(&body_schema, trx).await?;
+
+        let model = WarriorFinalModel::new(
+            tmp_model.warrior_model,
+            Some(weapon_model),
+            body_parts_model,
+        );
         
-        self.read_trx(&warrior_schema.uuid, trx).await
+        Ok(model)
     }
 }
 
@@ -125,9 +130,8 @@ impl<'a> RepositoryReadTrx<WarriorFinalModel> for WarriorsRepository<'a> {
             None => None,
             Some(weapon_uuid) => {
                 let weapon_uuid = Uuid::parse_str(&weapon_uuid)?;
-                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
-                    .fetch_one(&mut **trx)
-                    .await?;
+                let weapons_repo = WeaponsRepository::new(self.db_pool);
+                let weapon = weapons_repo.read_trx(&weapon_uuid, trx).await?;
 
                 Some(weapon)
             }
@@ -188,7 +192,7 @@ impl<'a> RepositorySearchTrx<WarriorsSearchParams> for WarriorsRepository<'a> {
             return Ok(vec![])
         }
 
-        let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("SELECT (uuid) FROM warriors");
+        let mut query: QueryBuilder<MySql> = QueryBuilder::new("SELECT (uuid) FROM warriors");
         if !search_params.player_uuids.is_empty() {
             query.push(" WHERE player_uuid IN (");
             let mut separated = query.separated(", ");

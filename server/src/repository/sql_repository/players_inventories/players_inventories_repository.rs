@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::repository::{
     RepositoryCreate, RepositoryError, RepositoryRead, sql_repository::{
-        QueryBuilder, RepositoryUpdateTrx, players_inventories::PlayerInventoriesSearchParams, protections::ProtectionsRepository, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx}, weapons::WeaponsQueryBuilder
+        RepositoryUpdateTrx, players_inventories::PlayerInventoriesSearchParams, protections::ProtectionsRepository, trx_repository::{RepositoryCreateTrx, RepositoryReadTrx, RepositorySearchTrx}, weapons::{WeaponsRepository}
     }
 };
 
@@ -28,12 +28,11 @@ impl<'a> PlayersInventoriesRepository<'a> {
 
     async fn fill_slots<'b>(&self, slots_models: Vec<PlayerInventorySlotModel>, trx: &mut Transaction<'b, MySql>) -> Result<Vec<PlayerInventorySlotFinalModel>, RepositoryError> {
         let mut final_slots = vec![];
+        let weapons_repo = WeaponsRepository::new(self.db_pool);
         for slot in slots_models {
             if let Some(weapon_uuid) = slot.weapon_uuid {
                 let weapon_uuid = Uuid::parse_str(&weapon_uuid)?;
-                let weapon = WeaponsQueryBuilder::read_query(&weapon_uuid)
-                    .fetch_one(&mut **trx)
-                    .await?;
+                let weapon = weapons_repo.read_trx(&weapon_uuid, trx).await?;
                 final_slots.push(PlayerInventorySlotFinalModel::new(
                     slot.uuid,
                     slot.inventory_uuid,

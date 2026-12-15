@@ -138,7 +138,7 @@ pub mod repository {
             mod weapon_schemas;
             pub use weapon_schemas::{CreateWeaponSchema, UpdateWeaponSchema};
             mod weapons_repository;
-            pub use weapons_repository::{WeaponsRepository, WeaponsQueryBuilder};
+            pub use weapons_repository::WeaponsRepository;
         }
         pub mod protections {
             mod protection_model;
