@@ -129,9 +129,6 @@ pub mod repository {
     pub mod sql_repository {
         mod trx_repository;
         pub use trx_repository::{TrxRepository, RepositoryCreateTrx, RepositoryUpdateTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryDeleteTrx};
-        // Should remove and expose only top level repos
-        mod query_builder;
-        pub use query_builder::QueryBuilder;
         pub mod weapons {
             mod weapon_model;
             pub use weapon_model::{NewWeaponModel, WeaponKindColumnData, WeaponModel};

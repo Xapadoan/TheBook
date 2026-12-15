@@ -4,7 +4,7 @@ use sqlx::{
 };
 use uuid::Uuid;
 
-use crate::repository::{RepositoryCreate, RepositoryError, RepositoryRead, main::{RepositoryDelete, RepositoryUpdate}, sql_repository::{RepositoryCreateTrx, RepositoryDeleteTrx, RepositoryReadTrx, RepositoryUpdateTrx, query_builder::QueryBuilder}};
+use crate::repository::{RepositoryCreate, RepositoryError, RepositoryRead, main::{RepositoryDelete, RepositoryUpdate}, sql_repository::{RepositoryCreateTrx, RepositoryDeleteTrx, RepositoryReadTrx, RepositoryUpdateTrx}};
 
 use super::{weapon_model::WeaponModel, weapon_schemas::{CreateWeaponSchema, UpdateWeaponSchema}};
 

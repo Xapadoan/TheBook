@@ -1,4 +1,4 @@
-use sqlx::{MySql, Pool, Row, Transaction, query_builder::QueryBuilder as SQLXQueryBuilder};
+use sqlx::{MySql, Pool, Row, Transaction, query_builder::QueryBuilder};
 use uuid::Uuid;
 
 use crate::repository::{
@@ -134,7 +134,7 @@ impl<'a>RepositoryUpdateTrx<PlayerInventoryFinalModel, UpdatePlayerInventorySche
         ).execute(&mut **trx).await?;
 
         if item.items_to_create.len() > 0 {
-            let mut query = SQLXQueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid)");
+            let mut query = QueryBuilder::new("INSERT into player_inventory_slots (uuid, inventory_uuid, weapon_uuid, protection_uuid)");
             query.push_values(item.items_to_create.iter(), |mut b, value| {
                 b
                     .push_bind(value.uuid.clone())
@@ -147,7 +147,7 @@ impl<'a>RepositoryUpdateTrx<PlayerInventoryFinalModel, UpdatePlayerInventorySche
         }
 
         if item.items_to_delete.len() > 0 {
-            let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("DELETE FROM player_inventory_slots WHERE uuid IN (");
+            let mut query: QueryBuilder<MySql> = QueryBuilder::new("DELETE FROM player_inventory_slots WHERE uuid IN (");
             let mut separated = query.separated(", ");
             for slot in item.items_to_delete.iter() {
                 separated.push_bind(slot.to_string());
@@ -168,7 +168,7 @@ impl <'a> RepositorySearchTrx<PlayerInventoriesSearchParams> for PlayersInventor
             eprintln!("[WARN][PlayerInventoriesSearchParams.search_trx] search_params has no filters.");
             return Ok(vec![]);
         }
-        let mut query: SQLXQueryBuilder<MySql> = SQLXQueryBuilder::new("SELECT (uuid) FROM players_inventories");
+        let mut query: QueryBuilder<MySql> = QueryBuilder::new("SELECT (uuid) FROM players_inventories");
         if !search_params.player_uuids.is_empty() {
             query.push(" WHERE player_uuid IN (");
             let mut separated = query.separated(", ");
