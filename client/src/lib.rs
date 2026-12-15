@@ -19,8 +19,8 @@ mod fetcher;
 mod view {
     mod view_error;
     pub use view_error::ViewError;
-    mod finished_tournaments;
-    pub use finished_tournaments::returning_warriors;
+    mod replays_view;
+    pub use replays_view::replays_view;
     mod player_auth;
     pub use player_auth::authenticate_player;
     mod register_to_tournament;
@@ -43,6 +43,7 @@ mod show {
         mod show_item;
         mod show_body_part;
         mod show_body;
+        mod show_health;
     
         pub use main::{ShowSelf, ShowSelfExtended};
     }
@@ -70,6 +71,8 @@ mod show {
     mod show_turn_summary;
     mod character_sheet;
     pub use character_sheet::CharacterSheet;
+    mod progress_bar;
+    pub use progress_bar::ProgressBar;
 
     pub use main::*;
 }
@@ -81,6 +84,7 @@ mod auth {
 
 pub fn run() -> Result<(), view::ViewError> {
     let mut session = view::authenticate_player()?;
+    eprintln!("[DEBUG] Session OK");
     view::main_view(&mut session)?;
     Ok(())
 }

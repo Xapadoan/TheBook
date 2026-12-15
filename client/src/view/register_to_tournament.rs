@@ -15,7 +15,6 @@ use super::ViewError;
 
 pub fn register_to_tournament(session: &Session) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
-    eprintln!("[WARN] Should use try_join! here");
     let player: Player = fetcher.get("/player")?;
     let tournament: Tournament = fetcher.get("/tournaments/playable")?;
     let send_warriors = prompt_bool(&format!(

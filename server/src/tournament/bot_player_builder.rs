@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use shared::inventory::Inventory;
 use shared::name::Name;
 use shared::player::{Player, PlayerBuildError, PlayerBuilder};
@@ -29,6 +31,7 @@ impl<'a> PlayerBuilder for BotPlayerBuilder<'a> {
     }
     fn build_warriors(&mut self) -> Result<(), PlayerBuildError> {
         let warriors_missing = self.tournament.max_contestants() - self.tournament.number_of_contestants();
+        eprintln!("[DEBUG] Creating {} bot warriors", warriors_missing);
         let mut i = 0;
         while i < warriors_missing {
             let warrior = Warrior::random();
@@ -46,7 +49,7 @@ impl<'a> PlayerBuilder for BotPlayerBuilder<'a> {
             "bot".to_string(),
             format!("{} organizers", self.tournament.name()),
             self.warriors,
-            Inventory::new(),
+            Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
         )
     }
 }

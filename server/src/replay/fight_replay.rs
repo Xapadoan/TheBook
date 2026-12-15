@@ -11,16 +11,16 @@ use crate::repository::{FileRepository, Repository, RepositoryError};
 
 use super::manager::REPLAY_ROOT_DIR;
 
-pub struct FightReplayBuilder<T: Repository<Warrior>> {
+pub struct FightReplayBuilder<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>> {
     replay_uuid: Uuid,
     turn_summaries: Vec<TurnSummary>,
     warriors_repo: T,
 }
 
-impl<T: Repository<Warrior>> FightReplayBuilder<T> {
-    pub fn record_warriors_init_state(&self, blue: &Warrior, red: &Warrior) -> Result<(), FightReplayBuilderError> {
-        self.warriors_repo.create(blue)?;
-        self.warriors_repo.create(red)?;
+impl<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>> FightReplayBuilder<T> {
+    pub async fn record_warriors_init_state(&self, blue: &Warrior, red: &Warrior) -> Result<(), FightReplayBuilderError> {
+        self.warriors_repo.create(blue).await?;
+        self.warriors_repo.create(red).await?;
         Ok(())
     }
 
@@ -34,9 +34,9 @@ impl<T: Repository<Warrior>> FightReplayBuilder<T> {
 }
 
 impl FightReplayBuilder<FileRepository<Warrior>> {
-    pub fn build(tournament_uuid: &Uuid) -> Result<Self, FightReplayBuilderError> {
+    pub fn build(tournament_replay_uuid: &Uuid) -> Result<Self, FightReplayBuilderError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(tournament_uuid.clone().to_string());
+        path.push(tournament_replay_uuid.clone().to_string());
         let replay_uuid = Uuid::new_v4();
         path.push(replay_uuid.to_string());
         let repo = FileRepository::build(path)?;

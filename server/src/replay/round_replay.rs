@@ -14,9 +14,9 @@ pub struct RoundReplayBuilder {
 }
 
 impl RoundReplayBuilder {
-    pub fn build(tournament_uuid: &Uuid, round_index: u8) -> Result<Self, RoundReplayBuilderError> {
+    pub fn build(replay_uuid: &Uuid, round_index: u8) -> Result<Self, RoundReplayBuilderError> {
         let mut path = PathBuf::from(REPLAY_ROOT_DIR);
-        path.push(tournament_uuid.to_string());
+        path.push(replay_uuid.to_string());
         path.push(&format!("round_{}", round_index));
         fs::create_dir_all(&path)?;
         Ok(Self {

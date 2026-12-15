@@ -1,21 +1,24 @@
-use std::{collections::HashMap, u32};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::item::{Item, MutableItems};
+use crate::{inventory::item::MutableItemsMap, unique_entity::UniqueEntity};
+
+use super::item::Item;
 
 const INVENTORY_MAX_SLOTS: usize = 32;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Inventory {
+    uuid: Uuid,
     gold: u32,
     items: HashMap<Uuid, Item>
 }
 
 impl Inventory {
-    pub fn new() -> Self {
-        Self { gold: 0, items: HashMap::new() }
+    pub fn new(uuid: Uuid, gold: u32, items: HashMap<Uuid, Item>) -> Self {
+        Self { uuid, gold, items }
     }
 
     pub fn items(&self) -> &HashMap<Uuid, Item> {
@@ -55,16 +58,16 @@ impl Inventory {
     // server only
     pub fn join(&mut self, mut inventory: Inventory) {
         self.add_gold(inventory.gold());
-        for (_, item) in inventory.items.drain() {
-            self.add_item(item);
+        for (key, item) in inventory.items.drain() {
+            self.add_item(key, item);
         }
     }
 }
 
-impl MutableItems for Inventory {
-    fn add_item(&mut self, item: Item) -> Option<Item> {
+impl MutableItemsMap for Inventory {
+    fn add_item(&mut self, index: Uuid, item: Item) -> Option<Item> {
         if self.items.len() < INVENTORY_MAX_SLOTS {
-            self.items.insert(Uuid::new_v4(), item);
+            self.items.insert(index, item);
             None
         } else {
             Some(item)
@@ -73,6 +76,11 @@ impl MutableItems for Inventory {
 
     fn remove_item(&mut self, id: &Uuid) -> Option<Item> {
         self.items.remove(id)
+    }
+}
+impl UniqueEntity for Inventory {
+    fn uuid(&self) -> &Uuid {
+        &self.uuid
     }
 }
 

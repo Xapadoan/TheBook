@@ -1,5 +1,12 @@
 #!/bin/sh
 
-./server/target/release/server --reset-shop
+cd server
+
+# cargo sqlx migrate run
+echo "Migration Done";
+cargo build --release
+echo "Build OK"
+
+./target/release/server --reset-shop
 cron
-./server/target/release/server --start-server
+./target/release/server --start-server

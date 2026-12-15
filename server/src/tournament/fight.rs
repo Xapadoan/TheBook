@@ -17,7 +17,7 @@ use crate::replay::{FightReplayBuilder, FightReplayBuilderError};
 pub struct Fight {}
 
 impl Fight {
-    pub fn auto<T: Repository<Warrior>>(
+    pub fn auto<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>>(
         replay_builder: &mut FightReplayBuilder<T>,
         blue_corner: &mut Fighter,
         red_corner: &mut Fighter,

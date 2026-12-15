@@ -25,6 +25,6 @@ pub trait MutablePassiveHealing:
             self.health_mut().set(current_health + heal_amount as u8)
         }
         let updated_rest_duration = TimeDelta::seconds((rest_duration % PASSIVE_HEAL_INTERVAL) as i64);
-        self.set_last_passive_heal(Utc::now() - updated_rest_duration)
+        self.set_last_passive_heal(Utc::now() - updated_rest_duration);
     }
 }

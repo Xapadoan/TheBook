@@ -1,109 +1,61 @@
-use std::{fs, path::PathBuf};
+use std::collections::HashMap;
 
 use shared::{
-    equipment::{protection::{Protection, ProtectionKind}, weapon::{Weapon, WeaponKind}},
-    inventory::{Inventory, Item, MutableItems},
-    shop::Shop,
+    equipment::{protection::Protection, weapon::Weapon}, inventory::{Inventory, Item, MutableItemsMap}, shop::Shop, unique_entity::UniqueEntity,
+};
+use sqlx::{MySql, Transaction};
+use uuid::Uuid;
+
+use crate::repository::sql_repository::{
+    protections::NewProtectionModel,
+    weapons::NewWeaponModel,
 };
 
-use super::{ShopManagerError, ShopManagerErrorKind};
+use super::{ShopManagerError};
 
-const SHOP_INVENTORY_DIR: &'static str = "data/shop";
-const SHOP_INVENTORY_NAME: &'static str = "inventory.json";
+pub struct ShopManager;
 
-pub struct ShopManager {}
-
+/**
+ * This is ok as long as there is only one shop having every items for sell.
+ * If you want to create more shops with different inventories, make real inventories
+ * like the ones on players
+ */
 impl ShopManager {
-    fn path() -> String {
-        SHOP_INVENTORY_DIR.to_string() + "/" + SHOP_INVENTORY_NAME
+    pub fn new() -> Self {
+        Self {}
     }
 
-    pub fn read_shop() -> Result<Shop, ShopManagerError> {
-        let serialized_shop = fs::read_to_string(Self::path());
-        if let Err(_) = serialized_shop {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ReadError,
-                format!("Read from path {} failed", Self::path()),
-            ))
+    pub async fn read_shop<'a>(&self, trx: &mut Transaction<'a, MySql>) -> Result<Shop, ShopManagerError> {
+        let all_weapons = sqlx::query_as!(
+            NewWeaponModel,
+            "SELECT * FROM new_weapons;",
+        )
+            .map(|model| { (model.uuid.clone(), Weapon::from(model)) })
+            .fetch_all(&mut **trx)
+            .await?;
+
+        let all_protections = sqlx::query_as!(
+            NewProtectionModel,
+            "SELECT * FROM new_protections;",
+        )
+            .map(|model| { (model.uuid.clone(), Protection::from(model)) })
+            .fetch_all(&mut **trx)
+            .await?;
+
+        let mut shop_inventory = Inventory::new(
+            Uuid::new_v4(),
+            0,
+            HashMap::new(),
+        );
+        for (slot_uuid_str, protection) in all_protections.into_iter() {
+            let slot_uuid = Uuid::parse_str(&slot_uuid_str)?;
+            shop_inventory.add_item(slot_uuid, Item::Protection(protection));
         }
-        let serialized_shop = serialized_shop.unwrap();
-        let shop = serde_json::from_str(&serialized_shop);
-        if let Err(_) = shop {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ReadError,
-                format!("Deserialization Failed:\n{}", serialized_shop),
-            ));
-        }
-        let shop = shop.unwrap();
-        Ok(shop)
-    }
-
-    pub fn reset_shop() -> Result<(), ShopManagerError> {
-        let mut inventory = Inventory::new();
-
-        let weapon = Weapon::new(WeaponKind::Axe);
-        inventory.add_item(Item::Weapon(weapon));
-        let weapon = Weapon::new(WeaponKind::BattleAxe);
-        inventory.add_item(Item::Weapon(weapon));
-        let weapon = Weapon::new(WeaponKind::GreatSword);
-        inventory.add_item(Item::Weapon(weapon));
-        let weapon = Weapon::new(WeaponKind::Hammer);
-        inventory.add_item(Item::Weapon(weapon));
-        let weapon = Weapon::new(WeaponKind::Sword);
-        inventory.add_item(Item::Weapon(weapon));
-        let weapon = Weapon::new(WeaponKind::WarHammer);
-        inventory.add_item(Item::Weapon(weapon));
-
-        let protection = Protection::new(ProtectionKind::Armlets);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Boots);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Breastplate);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::ChainMail);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Gambeson);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Gloves);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Greaves);
-        inventory.add_item(Item::Protection(protection));
-        let protection = Protection::new(ProtectionKind::Helm);
-        inventory.add_item(Item::Protection(protection));
-
-        let shop = Shop::new(inventory);
-
-        let dir_exist = PathBuf::from(SHOP_INVENTORY_DIR).as_path().try_exists();
-        if let Err(e) = dir_exist {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ResetError,
-                format!("Can't check dir {SHOP_INVENTORY_DIR} existence:\n{e}")
-            ))
-        }
-        let dir_exist = dir_exist.unwrap();
-        if !dir_exist {
-            if let Err(e) = fs::create_dir_all(SHOP_INVENTORY_DIR) {
-                return Err(ShopManagerError::new(
-                    &ShopManagerErrorKind::ResetError,
-                    format!("Can't create dir {SHOP_INVENTORY_DIR}:\n{e}")
-                ))
-            }
+        for (slot_uuid_str, weapon) in all_weapons.into_iter() {
+            let slot_uuid = Uuid::parse_str(&slot_uuid_str)?;
+            shop_inventory.add_item(slot_uuid, Item::Weapon(weapon));
         }
 
-        let serialized_shop = serde_json::to_string(&shop);
-        if let Err(_) = serialized_shop {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ResetError,
-                format!("Serialization Failed:\n{:?}", shop),
-            ));
-        }
-        let serialized_shop = serialized_shop.unwrap();
-        if let Err(_) = fs::write(Self::path(), &serialized_shop) {
-            return Err(ShopManagerError::new(
-                &ShopManagerErrorKind::ResetError,
-                format!("Write to path {} failed", Self::path()),
-            ))
-        }
-        Ok(())
+        Ok(Shop::new(shop_inventory))
     }
 }

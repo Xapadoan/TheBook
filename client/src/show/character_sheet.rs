@@ -1,3 +1,4 @@
+use pretty_console::Console;
 use shared::assault::attack_attempt::AttackThreshold;
 use shared::assault::parry_attempt::ParryThreshold;
 use shared::equipment::weapon::{OptionalMutableWeapon, Weapon};
@@ -9,6 +10,8 @@ use shared::warrior::body::{Body, HasBody};
 use shared::warrior::Warrior;
 
 use super::{ShowSelf, ShowSelfExtended};
+
+const HEALTH_COLOR: (u8, u8, u8) = (0, 200, 0);
 
 pub struct CharacterSheet<'a> {
     name: &'a str,
@@ -42,10 +45,9 @@ impl<'a> ShowSelf for CharacterSheet<'a> {
         }
         let mut str = String::new();
         str += format!(
-            "{}\nHP: {}/{}",
+            "{}\nHP: {}",
             self.name,
-            self.health.current(),
-            self.health.max(),
+            self.health.show_self(),
         ).as_str();
         str += format!(
             "\nWeapon: {}",
@@ -106,9 +108,8 @@ impl<'a> ShowSelfExtended for CharacterSheet<'a> {
         let mut str = String::new();
         str += self.name;
         str += format!(
-            "\nHP: {}/{}",
-            self.health.current(),
-            self.health.max(),
+            "\nHP: {}",
+            self.health.show_self(),
         ).as_str();
         str += format!("\nWeapon: {}", self.weapon.show_self_extended()).as_str();
         let mut modifiers: Vec<Box<&dyn StatModifier>> = vec![Box::new(self.body)];

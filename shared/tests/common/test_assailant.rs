@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use shared::assault::assault_order_comparable::AssaultOrderComparable;
 use shared::assault::parry_not_possible::CanParry;
@@ -66,7 +68,7 @@ impl TestAssailant {
             duration_damages: vec![],
             stats: StatsManager::random(),
             is_unconscious: false,
-            inventory: Inventory::new(),
+            inventory: Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
         }
     }
 }

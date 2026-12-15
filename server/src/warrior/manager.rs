@@ -1,37 +1,50 @@
-use std::{error::Error, fmt::Display, path::PathBuf};
+use std::{error::Error, fmt::Display};
 
-use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::Warrior};
+use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::{self, Warrior}};
+use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 
-use crate::repository::{FileRepository, Repository, RepositoryError};
+use crate::repository::{
+    RepositoryError,
+    sql_repository::{
+        RepositoryReadTrx,
+        RepositoryUpdateTrx,
+        warriors::{UpdateWarriorSchema, WarriorFinalModel}
+    }
+};
 
-pub struct WarriorManager {
-    repo: FileRepository<Warrior>,
+pub struct WarriorManager<'a, T>
+where T: RepositoryUpdateTrx<WarriorFinalModel, UpdateWarriorSchema>
+{
+    repo: &'a T,
 }
 
-impl WarriorManager {
-    pub fn build() -> Result<Self, WarriorManagerError> {
-        let repo = FileRepository::build(PathBuf::from("saves/warriors"))?;
-        Ok(Self { repo })
+impl<'a, T> WarriorManager<'a, T>
+where T:
+    RepositoryReadTrx<WarriorFinalModel> +
+    RepositoryUpdateTrx<WarriorFinalModel, UpdateWarriorSchema>
+{
+    pub fn new(repo: &'a T) -> Self {
+        Self { repo }
     }
-
-    pub fn apply_passive_healing(&self, warrior_uuids: &[Uuid]) -> Result<(), WarriorManagerError> {
+    pub async fn apply_passive_healing(&self, warrior_uuids: &[Uuid], trx: &mut Transaction<'a, MySql>) -> Result<Vec<Warrior>, WarriorManagerError> {
+        let mut models: Vec<Warrior> = vec![];
         for uuid in warrior_uuids {
-            let mut warrior = self.repo.get_by_uuid(uuid)?;
+            let warrior_model = self.repo.read_trx(uuid, trx).await?;
+            let warrior = Warrior::try_from(warrior_model);
+            if let Err(err) = warrior {
+                return Err(WarriorManagerError::new(&format!("Invalid warrior model {uuid}:\n{err:?}")));
+            }
+            let mut warrior = warrior.unwrap();
             warrior.passive_heal();
-            self.repo.update(warrior.uuid(), &warrior)?;
+            let model = self.repo.update_trx(&warrior.uuid().clone(), &UpdateWarriorSchema::from(&warrior), trx).await?;
+            let warrior = Warrior::try_from(model);
+            if let Err(err) = warrior {
+                return Err(WarriorManagerError::new(&format!("Invalid warrior model {uuid}:\n{err:?}")));
+            }
+            models.push(warrior.unwrap())
         }
-        Ok(())
-    }
-
-    pub fn save(&self, warrior: &Warrior) -> Result<(), WarriorManagerError> {
-        self.repo.update(warrior.uuid(), warrior)?;
-        Ok(())
-    }
-
-    pub fn create(&self, warrior: &Warrior) -> Result<(), WarriorManagerError> {
-        self.repo.create(warrior)?;
-        Ok(())
+        Ok(models)
     }
 }
 
