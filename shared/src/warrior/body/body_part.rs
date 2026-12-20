@@ -293,6 +293,26 @@ pub enum BodyPartKind {
     Genitals,
 }
 
+impl PartialEq for BodyPartKind {
+    fn eq(&self, other: &Self) -> bool {
+        match &self {
+            &Self::Eye(side) => match &other { &Self::Eye(other_side) => side == other_side, _ => false },
+            &Self::Finger(side, name) => match &other {
+                &Self::Finger(other_side, other_name) => side == other_side && name == other_name,
+                _ => false,
+            }
+            &Self::Hand(side) => match &other { &Self::Hand(other_side) => side == other_side, _ => false },
+            &Self::Arm(side) => match &other { &Self::Arm(other_side) => side == other_side, _ => false },
+            &Self::Torso => match &other { &Self::Torso => true, _ => false },
+            &Self::Head => match &other { &Self::Head => true, _ => false },
+            &Self::Foot(side) => match &other { &Self::Foot(other_side) => side == other_side, _ => false },
+            &Self::Knee(side) => match &other { &Self::Knee(other_side) => side == other_side, _ => false },
+            &Self::Leg(side) => match &other { &Self::Leg(other_side) => side == other_side, _ => false },
+            &Self::Genitals => match &other { &Self::Genitals => true, _ => false },
+        }
+    }
+}
+
 pub const PROTECTABLE_BODY_PARTS: [BodyPartKind; 10] = [
     BodyPartKind::Head,
     BodyPartKind::Torso,

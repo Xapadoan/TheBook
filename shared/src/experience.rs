@@ -15,7 +15,7 @@ pub trait GainExperience: Experience {
     fn level_up(&mut self, stat: &StatKind) -> Result<(), ExperienceError>;
 }
 
-fn level_xp_threshold(level_to_reach: u8) -> u64 {
+pub fn level_xp_threshold(level_to_reach: u8) -> u64 {
     let mut xp: u64 = 0;
     let mut lvl = 1;
     let mut level_gap = 100;

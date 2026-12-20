@@ -1,8 +1,73 @@
 use std::fmt::Display;
 
-use pretty_console::{Color, Console};
+use pretty_console::{Color as PrettyColor, Console};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Stylize};
+use ratatui::widgets::{Block, Paragraph, Widget};
 
 use crate::show::ShowSelf;
+
+pub struct VerticalGauge {
+    value: u16,
+    max: u16,
+    height: u16,
+    width: u16,
+    fg_color: Color,
+    bg_color: Color
+}
+impl VerticalGauge {
+    pub fn try_new(
+        value: u16,
+        max: u16,
+        height: u16,
+        width: u16,
+        fg_color: Color,
+        bg_color: Color,
+    ) -> Result<Self, ProgressBarError> {
+        if value > max {
+            Err(ProgressBarError::invalid_values(value, max))
+        } else {
+            Ok(Self {
+                value, max, height, width, fg_color, bg_color
+            })
+        }
+    }
+}
+impl Widget for VerticalGauge {
+    fn render(self, area: Rect, buf: &mut Buffer)
+    where
+        Self: Sized
+    {
+        let max_label = Paragraph::new(format!("{}", self.max));
+        let max_label_rect = Rect::new(area.x, area.y, self.width, 1);
+        max_label.render(max_label_rect, buf);
+        let bg = Block::default()
+            .bg(self.bg_color);
+        let fg = Block::default()
+            .title(format!("{}", self.value))
+            .bg(self.fg_color);
+
+        let ratio = self.value as f32 / self.max as f32;
+        let filled_cells = (self.height as f32 * ratio).round() as u16;
+
+        let bg_rect = Rect::new(
+            area.x,
+            area.y + 1,
+            self.width,
+            self.height,
+        );
+        bg.render(bg_rect, buf);
+
+        let fg_rect = Rect::new(
+            area.x,
+            area.y + self.height - filled_cells + 1,
+            self.width,
+            filled_cells,
+        );
+        fg.render(fg_rect, buf);
+    }
+}
 
 pub struct ProgressBar {
     value: u16,
@@ -26,8 +91,8 @@ impl ProgressBar {
                 value,
                 max,
                 length,
-                filled_pixels_style: Console::new("").fg(Color::WHITE).bg_rgb(fg_color.0, fg_color.1, fg_color.2),
-                empty_pixels_style: Console::new("").fg(Color::WHITE).bg_rgb(bg_color.0, bg_color.1, bg_color.2)
+                filled_pixels_style: Console::new("").fg(PrettyColor::WHITE).bg_rgb(fg_color.0, fg_color.1, fg_color.2),
+                empty_pixels_style: Console::new("").fg(PrettyColor::WHITE).bg_rgb(bg_color.0, bg_color.1, bg_color.2)
             })
         }
     }

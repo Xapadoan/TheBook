@@ -1,18 +1,15 @@
+
+use ratatui::DefaultTerminal;
+
 mod prompt {
+    mod carrousel;
+    pub use carrousel::carrousel;
     mod error;
     pub use error::PromptError;
-    mod prompt;
-    pub use prompt::{
-        prompt,
-        prompt_bool,
-    };
+    mod input;
+    pub use input::input;
     mod select;
-    pub use select::{
-        select_with_keys,
-        swap_select_with_keys,
-        select_with_arrows,
-        swap_select_with_arrows,
-    };
+    pub use select::select;
 }
 mod fetcher;
 
@@ -21,14 +18,22 @@ mod view {
     pub use view_error::ViewError;
     mod replays_view;
     pub use replays_view::replays_view;
-    mod player_auth;
-    pub use player_auth::authenticate_player;
+    mod auth_view;
+    pub use auth_view::auth_view;
     mod register_to_tournament;
     pub use register_to_tournament::register_to_tournament;
     mod main_view;
     pub use main_view::main_view;
     mod shop_view;
-    mod warriors_view;
+    mod warriors {
+        mod main_view;
+        pub use main_view::warriors_main_view;
+        mod edit_warrior_view;
+        mod replace_protection_view;
+        mod replace_weapon_view;
+        mod right_panel;
+        mod select_limb_view;
+    }
 }
 mod show {
     mod main;
@@ -68,13 +73,26 @@ mod show {
     mod show_self_critical_hit;
     mod show_fight_replay;
     pub use show_fight_replay::ShowWarriorFightReplay;
-    mod show_turn_summary;
-    mod character_sheet;
-    pub use character_sheet::CharacterSheet;
     mod progress_bar;
-    pub use progress_bar::ProgressBar;
+    pub use progress_bar::{ProgressBar, VerticalGauge};
 
     pub use main::*;
+}
+
+mod widget {
+    mod warrior_widget;
+    pub use warrior_widget::WarriorWidget;
+    mod body_widget;
+    mod limb_widget;
+    pub use limb_widget::LimbWidget;
+    mod weapon_widget;
+    pub use weapon_widget::WeaponWidget;
+    mod stats_widget;
+    pub use stats_widget::StatsWidget;
+    mod main_block;
+    pub use main_block::MainBlock;
+    mod turn_summary_widget;
+    pub use turn_summary_widget::TurnSummaryWidget;
 }
 
 mod auth {
@@ -82,9 +100,8 @@ mod auth {
     pub use session::{read_session, store_session, SessionError};
 }
 
-pub fn run() -> Result<(), view::ViewError> {
-    let mut session = view::authenticate_player()?;
-    eprintln!("[DEBUG] Session OK");
-    view::main_view(&mut session)?;
+pub fn run(terminal: &mut DefaultTerminal) -> Result<(), view::ViewError> {
+    let mut session = view::auth_view(terminal)?;
+    view::main_view(&mut session, terminal)?;
     Ok(())
 }
