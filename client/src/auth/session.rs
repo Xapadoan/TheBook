@@ -57,10 +57,3 @@ impl From<io::Error> for SessionError {
         Self::new(format!("io Error:\n{value}"))
     }
 }
-
-impl From<SessionError> for PlayerBuildError {
-    fn from(value: SessionError) -> Self {
-        eprintln!("[WARN] Should remove impl From<SessionError> for PlayerBuildError");
-        Self::new(format!("Session Error:\n{value}"))
-    }
-}

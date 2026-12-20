@@ -1,3 +1,5 @@
+use ratatui::DefaultTerminal;
+use ratatui::widgets::Paragraph;
 use shared::auth::Session;
 use shared::name::Name;
 use shared::player::Player;
@@ -8,33 +10,63 @@ use shared::warrior::{Warrior, WarriorCollection};
 use uuid::Uuid;
 
 use crate::fetcher::ApiFetcher;
-use crate::prompt::{prompt_bool, swap_select_with_arrows};
-use crate::show::{ShowSelf, CharacterSheet};
+use crate::prompt::{carrousel, input};
+use crate::widget::WarriorWidget;
 
 use super::ViewError;
 
-pub fn register_to_tournament(session: &Session) -> Result<(), ViewError> {
+pub fn register_to_tournament(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
     let player: Player = fetcher.get("/player")?;
     let tournament: Tournament = fetcher.get("/tournaments/playable")?;
-    let send_warriors = prompt_bool(&format!(
-        "A tournament, the {} will start soon, do you want to send warriors ?",
-        tournament.name(),
-    ))?;
+
+    let mut user_input = String::from("");
+    loop {
+		terminal.draw(|_| {})?;
+        if input(
+            terminal.get_frame().buffer_mut(),
+            &format!("A tournament, the {} will start soon, do you want to send warriors ?", tournament.name()),
+            &mut user_input
+        )? {
+            if user_input.to_lowercase().starts_with('y') {
+                break;
+            } else if user_input.to_lowercase().starts_with('n') {
+                break;
+            } else {
+                user_input = String::from("")
+            }
+        }
+    }
+    let send_warriors = user_input.to_lowercase().starts_with('y');
     if !send_warriors {
-        println!("Ok Bye !");
         return Ok(());
     }
 
-    let mut warriors: Vec<&Warrior> = player.warriors()
+    let warriors: Vec<&Warrior> = player.warriors()
         .iter()
         .filter(|w| w.current_tournament().is_none())
         .collect();
-    let warrior = swap_select_with_arrows(
-        "Select a warrior:",
-        &mut warriors,
-        | warrior| { CharacterSheet::new(warrior).show_self() }
-    )?;
+    let cards: Vec<WarriorWidget<'_>> = warriors.iter()
+        .map(|warrior| { WarriorWidget::new(warrior) })
+        .collect();
+    let options: Vec<&WarriorWidget<'_>> = cards.iter().collect();
+    let mut current_index: usize = 0;
+
+    let mut warrior = None;
+    loop {
+        terminal.draw(|_| {})?;
+        if let Some(ok) = carrousel(
+            terminal.get_frame().buffer_mut(),
+            "Select a warrior:",
+            &options,
+            &mut current_index,
+        )? {
+            if ok {
+                warrior = warriors.get(current_index);
+            }
+            break;
+        }
+    }
     if warrior.is_none() {
         return Ok(())
     }
@@ -44,7 +76,10 @@ pub fn register_to_tournament(session: &Session) -> Result<(), ViewError> {
         vec![warrior.uuid().clone()],
     )?;
 
-    println!("{} registers for {}", warrior.name(), tournament.name());
+	let confirmation = Paragraph::new(
+    	format!("{} registers for {}", warrior.name(), tournament.name()),
+	);
+	terminal.draw(|frame| { frame.render_widget(confirmation, frame.area().clone());})?;
 
     Ok(())
 }

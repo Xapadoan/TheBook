@@ -1,8 +1,10 @@
 use std::{error::Error, fmt::Display};
-
-use shared::{health::MutablePassiveHealing, unique_entity::UniqueEntity, warrior::Warrior};
 use sqlx::{MySql, Transaction};
 use uuid::Uuid;
+
+use shared::health::MutablePassiveHealing;
+use shared::unique_entity::UniqueEntity;
+use shared::warrior::Warrior;
 
 use crate::repository::{
     RepositoryError,

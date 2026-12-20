@@ -1,97 +1,87 @@
-use std::io;
+use std::time::Duration;
 
-use super::{prompt, PromptError};
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{self, Event, KeyCode};
+use ratatui::layout::{Margin, Rect};
+use ratatui::style::Style;
+use ratatui::text::Text;
+use ratatui::widgets::{Block, Paragraph, Widget};
 
-pub fn select_with_keys<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &[&'a T],
-    display: F,
-) -> Result<Option<&'a T>, PromptError> {
-    match select_index_keys(message, options, display)? {
-        None => Ok(None),
-        Some(index) => Ok(Some(options[index])),
-    }
-}
+use crate::prompt::PromptError;
 
-pub fn swap_select_with_keys<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &mut Vec<&'a T>,
-    display: F,
-) -> Result<Option<&'a T>, PromptError> {
-    match select_index_keys(message, options, display)? {
-        None => Ok(None),
-        Some(index) => Ok(Some(options.swap_remove(index)))
-    }
-}
+pub fn select<T, F: Fn(&T) -> String>(
+    buffer: &mut Buffer,
+    title: &str,
+    selected_index: &mut usize,
+    options: &[T],
+    render: F,
+) -> Result<bool, PromptError> {
+    let select_block = Block::default()
+        .title(title)
+        .style(Style::default());
 
-pub fn swap_select_with_arrows<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &mut Vec<&'a T>,
-    display: F,
-) -> Result<Option<&'a T>, PromptError> {
-    match select_index_arrows(message, options, display)? {
-        None => Ok(None),
-        Some(index) => Ok(Some(options.swap_remove(index)))
-    }
-}
-
-pub fn select_with_arrows<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &[&'a T],
-    display: F,
-) -> Result<Option<&'a T>, PromptError> {
-    match select_index_arrows(message, options, display)? {
-        None => Ok(None),
-        Some(index) => Ok(Some(options[index]))
-    }
-}
-
-fn select_index_arrows<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &[&'a T],
-    display: F,
-) -> Result<Option<usize>, PromptError> {
-    if options.len() < 1 {
-        return Ok(None)
-    }
-    let mut i = 0;
-    loop {
-        println!("{message}");
-        println!("{}", display(options[i]));
-        let res = prompt("Previous (4) / Select(O) / Cancel(C) / Next(6)")?;
-        if res.to_lowercase() == "o" {
-            return Ok(Some(i));
-        } else if res == "4" {
-            i = if i == 0 { options.len() - 1 } else { i - 1 };
-        } else if res == "6" {
-            i = if i == options.len() - 1 { 0 } else { i + 1 };
-        } else if res.to_lowercase() == "c" {
-            return Ok(None);
-        }
-    }
-}
-
-fn select_index_keys<'a, T, F: Fn(&'a T) -> String>(
-    message: &str,
-    options: &[&'a T],
-    display: F,
-) -> Result<Option<usize>, PromptError> {
-    if options.len() < 1 {
-        return Ok(None)
-    }
-    println!("{message}");
-    let mut i = 0;
+    select_block.render(buffer.area().clone(), buffer);
+    let options_area = buffer.area().inner(Margin::new(1, 1));
+    let mut i: usize = 0;
     while i < options.len() {
-        println!("{}. {}", i + 1, display(options[i]));
+		render_option(buffer, &options_area, *selected_index, i, &options[i], |o| { render(o) });
         i += 1;
     }
-    println!("{}. Back", i + 1);
-    let mut user_response = String::new();
-    io::stdin().read_line(&mut user_response)?;
-    let mut index: usize = user_response.trim().parse()?;
-    index -= 1;
-    if index >= options.len() {
-        return Ok(None)
+	render_option(buffer, &options_area, *selected_index, i, "Back", |o| { o.to_string() });
+
+
+    if event::poll(Duration::from_millis(50))? {
+        if let Event::Key(key) = event::read()? {
+            if key.is_release() || key.is_repeat() {
+                return Ok(false)
+            }
+            match key.code {
+                KeyCode::Enter => {
+                    return Ok(true)
+                },
+                KeyCode::Char('s') | KeyCode::Down => {
+                    if *selected_index < options.len() {
+                        *selected_index += 1;
+                    } else {
+                        *selected_index = 0;
+                    }
+                },
+                KeyCode::Char('w') | KeyCode::Up => {
+                    if *selected_index > 0 {
+                        *selected_index -= 1;
+                    } else {
+                        *selected_index = options.len()
+                    }
+                },
+                _ => {},
+                
+            }
+        }
     }
-    Ok(Some(index))
+
+    Ok(false)
+}
+
+fn render_option<T, F: Fn(&T) -> String>(
+    buffer: &mut Buffer,
+    options_area: &Rect,
+    selected_index: usize,
+    option_index: usize,
+    option: T,
+    render: F,
+) {
+    let (style, prefix) = if selected_index == option_index {
+        (Style::default().blue(), '>')
+    } else {
+        (Style::default().white(), ' ')
+    };
+    let paragraph = Paragraph::new(Text::styled(
+        format!("{} {}", prefix, render(&option)),
+        style,
+    ));
+    paragraph.render(
+		Rect::new(
+			options_area.x + 1, options_area.y + option_index as u16, options_area.width, 1),
+		buffer,
+	);
 }

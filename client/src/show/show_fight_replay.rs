@@ -1,3 +1,8 @@
+use ratatui::DefaultTerminal;
+use ratatui::crossterm::event;
+use ratatui::layout::Margin;
+use ratatui::text::Line;
+use ratatui::widgets::{Block, Paragraph};
 use shared::inventory::HasInventory;
 use shared::replay::FightReplay;
 use shared::tournament::Fighter;
@@ -6,31 +11,47 @@ use shared::warrior::Warrior;
 use uuid::Uuid;
 
 use crate::show::ShowSelf;
-
-use super::show_turn_summary::ShowTurnSummary;
+use crate::view::ViewError;
+use crate::widget::{MainBlock, TurnSummaryWidget};
 
 pub trait ShowWarriorFightReplay {
-    fn show_warrior_fight_replay(&self, warriors: (&mut Warrior, &mut Warrior), warrior_uuid: &Uuid);
+    fn show_warrior_fight_replay(
+        &self,
+        warriors: (&mut Warrior, &mut Warrior),
+        warrior_uuid: &Uuid,
+        terminal: &mut DefaultTerminal
+    ) -> Result<(), ViewError>;
 }
 
 impl ShowWarriorFightReplay for FightReplay {
-    fn show_warrior_fight_replay(&self, warriors: (&mut Warrior, &mut Warrior), warrior_uuid: &Uuid) {
+    fn show_warrior_fight_replay(
+        &self,
+        warriors: (&mut Warrior, &mut Warrior),
+        warrior_uuid: &Uuid,
+        terminal: &mut DefaultTerminal
+    ) -> Result<(), ViewError> {
         let (blue_corner_warrior, red_corner_warrior) = get_corners(self, warriors);
         let mut blue_corner = Fighter::from(&*blue_corner_warrior);
         let mut red_corner = Fighter::from(&*red_corner_warrior);
-        for turn in self.turn_summaries() {
-            println!("=== BEGIN TURN ===");
-            println!("{}", turn.show_turn_summary(
-                &mut blue_corner,
-                &mut red_corner,
-            ));
-            println!("==== END TURN ====\n");
+        let mut i = 0;
+        while i < self.turn_summaries().len() {
+            let main_block = MainBlock::new(&format!(" Turn {} / {}", i, self.turn_summaries().len()));
+            let summary = TurnSummaryWidget::new(&self.turn_summaries()[i], &mut red_corner, &mut blue_corner);
+            terminal.draw(|frame| {
+                frame.render_widget(&main_block, frame.area());
+                frame.render_widget(summary, frame.area().inner(Margin::new(3, 2)));
+            })?;
+
+            event::read()?;
+            i += 1;
         }
+
         if blue_corner.uuid() == warrior_uuid {
-            show_dropped_items(&blue_corner);
+            dropped_items_views(&blue_corner, terminal)?;
         } else {
-            show_dropped_items(&red_corner);
+            dropped_items_views(&red_corner, terminal)?;
         }
+        Ok(())
     }
 }
 
@@ -42,11 +63,25 @@ fn get_corners<'a>(replay: &FightReplay, warriors: (&'a mut Warrior, &'a mut War
     }
 }
 
-fn show_dropped_items(fighter: &Fighter) {
-    if fighter.inventory().items().len() < 1 { return }
-    println!("During the fight, {} lost:", fighter.show_self());
-    for (_, item) in fighter.inventory().items() {
-        println!("\t{}", item.show_self())
+fn dropped_items_views(fighter: &Fighter, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
+    if fighter.inventory().items().len() < 1 {
+        return Ok(());
     }
-    println!("Those are not lost, you can find them in your inventory");
+    let main_block = MainBlock::new("Don't worry");
+    let mut lines = vec![Line::from(format!("During the fight, {} lost:", fighter.show_self()))];
+    for (_, item) in fighter.inventory().items() {
+        lines.push(Line::from(format!("  {}", item.show_self())));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(format!("Those are not lost, you can find them in your inventory")));
+
+    let text = Paragraph::new(lines).block(Block::default());
+    terminal.draw(|frame| {
+        frame.render_widget(&main_block, frame.area());
+        frame.render_widget(&text, frame.area().inner(Margin::new(15, 5)));
+    })?;
+
+    event::read()?;
+
+    Ok(())
 }

@@ -4,7 +4,6 @@ use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde_json::{json, Value};
 use shared::equipment::protection::Protection;
 use shared::inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap};
-use shared::name::Name;
 use shared::player::Player;
 use shared::unique_entity::UniqueEntity;
 use shared::warrior::{Warrior, body::{HasBody, body_part::BodyPartKind}};
@@ -24,7 +23,6 @@ pub async fn replace_protection(
     let new_protection = take_protection_from_player(&mut player, &inventory_slot);
     if let None = new_protection { return Err(StatusCode::NOT_FOUND); }
     let new_protection = new_protection.unwrap();
-    println!("New Protection: {}", new_protection.name());
 
     let mut protections_to_store: Vec<CreatePlayerInventorySlotSchema> = vec![];
     let protection_to_store = warrior.replace_protection(&body_part_kind, new_protection);
@@ -46,7 +44,6 @@ pub async fn replace_protection(
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
 
-    println!("Updated warrior body");
     let inventories_repo = PlayersInventoriesRepository::new(state.db_pool());
     let inventory_schema = UpdatePlayerInventorySchema::new(
         player.inventory().gold(),
@@ -58,8 +55,6 @@ pub async fn replace_protection(
             eprintln!("[ERROR][replace_protection] Failed to update player inventory {}:\n{err:?}", player.inventory().uuid());
             StatusCode::INTERNAL_SERVER_ERROR
         })?;
-
-    println!("Updated player inventory");
 
     commit_transaction("replace_protection", trx).await?;
 

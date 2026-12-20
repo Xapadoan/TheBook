@@ -1,5 +1,10 @@
 use std::fmt;
 
+use ratatui::DefaultTerminal;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Margin;
+use ratatui::widgets::Block;
+
 use shared::{
     auth::Session,
     inventory::{GoldValue, HasInventory, Item},
@@ -8,7 +13,7 @@ use shared::{
 };
 use uuid::Uuid;
 
-use crate::{fetcher::ApiFetcher, prompt::select_with_keys, show::ShowSelfExtended};
+use crate::{fetcher::ApiFetcher, prompt::select, show::ShowSelfExtended, widget::MainBlock};
 
 use super::ViewError;
 
@@ -25,76 +30,125 @@ const SHOP_VIEW_OPTIONS: [&'static ShopViewChoice; 2] = [
 impl fmt::Display for ShopViewChoice {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ShopViewChoice::Buy => write!(f, "Buy"),
+            Self::Buy => write!(f, "Buy"),
             Self::Sell => write!(f, "Sell"),
         }
     }
 }
 
-pub fn shop_view(session: &Session) -> Result<(), ViewError> {
+pub fn shop_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
+    let shop_block = Block::bordered()
+        .title(" Shop ");
+	let mut buf = Buffer::empty(
+		terminal.get_frame().area().clone().inner(Margin::new(5, 5))
+	);
+    let mut current_index: usize = 0;
     loop {
-        let choice = select_with_keys(
+        terminal.draw(|frame| {
+            frame.render_widget(&shop_block, frame.area());
+			frame.buffer_mut().merge(&buf);
+        })?;
+        if select(
+            &mut buf,
             "Do you want to sell or buy ?",
+            &mut current_index,
             &SHOP_VIEW_OPTIONS,
-            |option| { format!("{}", option) }
-        )?;
-        match choice {
-            Some(c) => {
-                match c {
-                    ShopViewChoice::Buy => { buy_items_view(session)?; },
-                    ShopViewChoice::Sell => { sell_items_view(session)?; },
-                }
-            }
-            None => { return Ok(()) }
+            |o| { o.to_string() }
+        )? {
+            break;
         }
     }
+
+    let choice = SHOP_VIEW_OPTIONS.get(current_index);
+    if let Some(c) = choice {
+        match c {
+            ShopViewChoice::Buy => { buy_items_view(session, terminal)?; },
+            ShopViewChoice::Sell => { sell_items_view(session, terminal)?; },
+        }
+		shop_view(session, terminal)?;
+    }
+
+	Ok(())
 }
 
-fn buy_items_view(session: &Session) -> Result<(), ViewError> {
+fn buy_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
+    let main_block = MainBlock::new("Shop");
+	let mut buf = Buffer::empty(
+		terminal.get_frame().area().clone().inner(Margin::new(5, 5))
+	);
     let fetcher = ApiFetcher::new(session);
-    let mut player: Player = fetcher.get("/player")?;
+    let player: Player = fetcher.get("/player")?;
     let shop: Shop = fetcher.get("/shop")?;
+
     let options: Vec<(&Uuid, &Item)> = shop.inventory().items()
         .iter()
         .collect();
-    let options_as_reference: Vec<&(&Uuid, &Item)> = options.iter().collect();
-    while let Some((id, _)) = select_with_keys(
-        &format!("You have {} gold\nSelect an item:", player.inventory().gold()),
-        &options_as_reference,
-        |(_, item)| { format!("{} ({} gold)", item.show_self_extended(), item.gold_value()) },
-    )? {
+    let mut selected_index: usize = 0;
+    loop {
+        terminal.draw(|frame| {
+            frame.render_widget(&main_block, frame.area());
+			frame.buffer_mut().merge(&buf);
+        })?;
+        if select(
+            &mut buf,
+            &format!("You have {} gold. Select an item to buy:", player.inventory().gold()),
+            &mut selected_index,
+            &options,
+            |(_, item)| {
+                format!("{} ({} gold)", item.show_self_extended(), item.gold_value())
+            },
+        )? {
+            break;
+        }
+    }
+
+    if let Some((id, _)) = options.get(selected_index) {
         fetcher.patch::<(), Item>(
             format!("/player/buy-item/{}", id.to_string()).as_str(),
             (),
         )?;
-        player = fetcher.get("/player")?;
+        buy_items_view(session, terminal)?;
     }
     Ok(())
 }
 
-fn sell_items_view(session: &Session) -> Result<(), ViewError> {
+fn sell_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
+	let main_block = MainBlock::new("Shop");
+	let mut buf = Buffer::empty(
+		terminal.get_frame().area().clone().inner(Margin::new(5, 5))
+	);
+    let fetcher = ApiFetcher::new(session);
+    let player: Player = fetcher.get("/player")?;
+	let options: Vec<(&Uuid, &Item)> = player.inventory().items()
+		.iter()
+		.collect();
+	let mut selected_index: usize = 0;
     loop {
-        let fetcher = ApiFetcher::new(session);
-        let player: Player = fetcher.get("/player")?;
-        let options: Vec<(&Uuid, &Item)> = player.inventory().items()
-            .iter()
-            .collect();
-        let options_as_reference: Vec<&(&Uuid, &Item)> = options.iter().collect();
-        match select_with_keys(
-            &format!("You have {} gold\nSelect an item to sell:", player.inventory().gold()),
-            &options_as_reference,
+		terminal.draw(|frame| {
+			frame.render_widget(&main_block, frame.area());
+			frame.buffer_mut().merge(&buf);
+		})?;
+        if select(
+			&mut buf,
+            &format!("You have {} gold. Select an item to sell:", player.inventory().gold()),
+			&mut selected_index,
+            &options,
             |(_, item)| {
                 let value = item.gold_value() * 2 / 3;
                 format!("{} ({} gold)", item.show_self_extended(), value)
             },
         )? {
-            Some((id, _)) => {
-                fetcher.patch::<(), ()>(
-                    format!("/player/sell-item/{}", id.to_string()).as_str(),
-                    (),
-                )?;
-            },
-            None => { return Ok(()) },
+            break;
         }
     }
+	
+	if let Some((id, _)) = options.get(selected_index) {
+		fetcher.patch::<(), ()>(
+			format!("/player/sell-item/{}", id.to_string()).as_str(),
+			(),
+		)?;
+		sell_items_view(session, terminal)?;
+	}
+
+	Ok(())
 }
