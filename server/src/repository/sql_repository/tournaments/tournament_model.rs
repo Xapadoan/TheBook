@@ -49,6 +49,7 @@ impl TryFrom<TournamentFinalModel> for Tournament {
             value.tournament_model.max_contestants as usize,
             value.contestants,
             HashMap::new(),
+            value.tournament_model.started_at,
         );
         Ok(tournament)
     }

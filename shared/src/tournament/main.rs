@@ -1,6 +1,7 @@
 use std::{collections::HashMap, error::Error};
 use std::fmt::Display;
 
+use chrono::{DateTime, Utc};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -19,6 +20,7 @@ pub struct Tournament {
     max_contestants: usize,
     contestants: HashMap<Uuid, Vec<Uuid>>,
     contestants_inventories: HashMap<Uuid, Inventory>,
+    started_at: Option<DateTime<Utc>>
 }
 
 impl Tournament {
@@ -54,7 +56,8 @@ impl Tournament {
         name: String,
         max_contestants: usize,
         contestants: HashMap<Uuid, Vec<Uuid>>,
-        contestants_inventories: HashMap<Uuid, Inventory>
+        contestants_inventories: HashMap<Uuid, Inventory>,
+        started_at: Option<DateTime<Utc>>
     ) -> Self {
         Self {
             uuid,
@@ -62,6 +65,7 @@ impl Tournament {
             max_contestants,
             contestants,
             contestants_inventories,
+            started_at,
         }
     }
 
@@ -90,6 +94,10 @@ impl Tournament {
 
     pub fn contestants(&self) -> &HashMap<Uuid, Vec<Uuid>> {
         &self.contestants
+    }
+
+    pub fn started_at(&self) -> &Option<DateTime<Utc>> {
+        &self.started_at
     }
 
     // server_only
@@ -151,6 +159,7 @@ impl Random for Tournament {
             max_contestants,
             HashMap::new(),
             HashMap::new(),
+            None,
         )
     }
 }
@@ -194,6 +203,7 @@ mod test {
             max_contestants: 1,
             contestants: HashMap::new(),
             contestants_inventories: HashMap::new(),
+            started_at: None,
         };
         let player_uuid = Uuid::new_v4();
         let warrior = Warrior::random();
@@ -214,6 +224,7 @@ mod test {
             max_contestants: 2,
             contestants: HashMap::new(),
             contestants_inventories: HashMap::new(),
+            started_at: None,
         };
         let mut expected_uuids: Vec<Uuid> = vec![];
         let player_uuid = Uuid::new_v4();
@@ -250,6 +261,7 @@ mod test {
             max_contestants: 2,
             contestants,
             contestants_inventories: HashMap::new(),
+            started_at: None,
         };
 
         assert_eq!(tournament.number_of_contestants(), 2);
@@ -262,6 +274,7 @@ mod test {
             max_contestants: 4,
             contestants,
             contestants_inventories: HashMap::new(),
+            started_at: None,
         };
 
         assert_eq!(tournament.number_of_contestants(), 4);
@@ -274,6 +287,7 @@ mod test {
             max_contestants: 8,
             contestants,
             contestants_inventories: HashMap::new(),
+            started_at: None,
         };
 
         assert_eq!(tournament.number_of_contestants(), 8);

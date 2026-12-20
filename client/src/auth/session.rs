@@ -1,6 +1,6 @@
 use std::{error::Error, fmt::Display, fs, io, path::PathBuf};
 
-use shared::{auth::Session, player::PlayerBuildError};
+use shared::auth::Session;
 
 const SESSION_STORAGE_DIR: &'static str = "local";
 const SESSION_STORAGE_PATH: &'static str = "local/session.txt";
