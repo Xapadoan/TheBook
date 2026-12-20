@@ -86,9 +86,6 @@ pub trait ResolveCriticalHit:
     }
     fn resolve_sever_random_hand(&self, damages: u8) -> IndividualConsequences {
         let affected_side = BodySide::random();
-        if self.body().body_part(&BodyPartKind::Arm(affected_side.clone())).is_none() {
-            return IndividualConsequences::no_consequences()
-        }
         match self.body().body_part(&BodyPartKind::Hand(affected_side.clone())) {
             None => IndividualConsequences::no_consequences(),
             Some(body_part) => {
@@ -116,9 +113,6 @@ pub trait ResolveCriticalHit:
     }
     fn resolve_sever_random_foot(&self, damages: u8) -> IndividualConsequences {
         let affected_side = BodySide::random();
-        if self.body().body_part(&BodyPartKind::Leg(affected_side.clone())).is_none() {
-            return IndividualConsequences::no_consequences();
-        }
         match self.body().body_part(&BodyPartKind::Foot(affected_side.clone())) {
             None => IndividualConsequences::no_consequences(),
             Some(body_part) => {
@@ -307,10 +301,7 @@ pub trait ResolveCriticalHit:
     }
     fn resolve_lethal_injury(&self, raw_damages: u8, body_part_kind: &BodyPartKind) -> IndividualConsequences {
         match self.body().body_part(body_part_kind) {
-            None => {
-                eprintln!("[WARN] Lethal injury happened on {:?}", body_part_kind);
-                IndividualConsequences::no_consequences()
-            },
+            None => IndividualConsequences::no_consequences(),
             Some(body_part) => match body_part.protection() {
                 None => IndividualConsequences::only_damages(u8::MAX),
                 Some(protection) => match protection.rupture_test() {
