@@ -1,6 +1,8 @@
 use ratatui::DefaultTerminal;
 use ratatui::widgets::Paragraph;
 use shared::auth::Session;
+use shared::equipment::weapon::OptionalMutableWeapon;
+use shared::health::{IsDead, IsUnconscious};
 use shared::name::Name;
 use shared::player::Player;
 use shared::tournament::contestant::TournamentContestant;
@@ -44,7 +46,7 @@ pub fn register_to_tournament(session: &Session, terminal: &mut DefaultTerminal)
 
     let warriors: Vec<&Warrior> = player.warriors()
         .iter()
-        .filter(|w| w.current_tournament().is_none())
+        .filter(|w| w.current_tournament().is_none() && !w.is_dead() && !w.is_unconscious() && w.weapon().is_some())
         .collect();
     let cards: Vec<WarriorWidget<'_>> = warriors.iter()
         .map(|warrior| { WarriorWidget::new(warrior) })
