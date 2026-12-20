@@ -8,6 +8,8 @@ use crate::name::Name;
 use crate::random::Random;
 use crate::stats::{StatKind, StatModifier};
 use crate::unique_entity::UniqueEntity;
+use crate::warrior::body::HasBody;
+use crate::warrior::body::body_part::{BodyPartKind, BodySide, OptionalBodyPart};
 
 use super::rupture::Rupture;
 
@@ -186,6 +188,30 @@ pub trait OptionalMutableWeapon {
     fn weapon_mut(&mut self) -> &mut Option<Weapon>;
     fn replace_weapon(&mut self, weapon: Weapon) -> Option<Weapon> {
         self.weapon_mut().replace(weapon)
+    }
+}
+
+pub trait CanCarryWeapon {
+    fn can_carry_weapon(&self, weapon: &Weapon) -> bool;
+}
+impl<T: HasBody> CanCarryWeapon for T {
+    fn can_carry_weapon(&self, weapon: &Weapon) -> bool {
+        let has_left_hand =
+			self.body().body_part(&BodyPartKind::Hand(BodySide::Left)).is_some();
+		let has_right_hand =
+			self.body().body_part(&BodyPartKind::Hand(BodySide::Right)).is_some();
+		if weapon.is_two_handed() {
+			if !has_left_hand || !has_right_hand {
+				return false;
+			}
+			return true;
+		}
+
+		if has_left_hand || has_right_hand {
+			return true
+		}
+
+		return false
     }
 }
 

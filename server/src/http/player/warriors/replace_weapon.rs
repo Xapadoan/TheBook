@@ -3,11 +3,7 @@ use std::sync::Arc;
 use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde_json::{json, Value};
 use shared::{
-    equipment::weapon::{OptionalMutableWeapon, Weapon},
-    inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap},
-    player::Player,
-    unique_entity::UniqueEntity,
-    warrior::Warrior,
+    equipment::weapon::{CanCarryWeapon, OptionalMutableWeapon, Weapon}, inventory::{HasInventory, HasMutableInventory, Item, MutableItemsMap}, player::Player, unique_entity::UniqueEntity, warrior::Warrior,
 };
 use uuid::Uuid;
 
@@ -34,6 +30,10 @@ pub async fn replace_weapon(
     let new_weapon = take_weapon_from_player(&mut player, &inventory_slot);
     if let None = new_weapon { return Err(StatusCode::NOT_FOUND); }
     let new_weapon = new_weapon.unwrap();
+    if !warrior.can_carry_weapon(&new_weapon) {
+        return Err(StatusCode::NOT_ACCEPTABLE);
+    }
+
     let mut items_to_create = vec![];
     if let Some(old_weapon) = warrior.replace_weapon(new_weapon) {
         items_to_create.push(CreatePlayerInventorySlotSchema::from_item(player.inventory().uuid(), &Item::Weapon(old_weapon)));

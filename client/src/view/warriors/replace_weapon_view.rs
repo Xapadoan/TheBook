@@ -1,6 +1,6 @@
 use ratatui::{DefaultTerminal, layout::Rect};
 use shared::auth::Session;
-use shared::equipment::weapon::Weapon;
+use shared::equipment::weapon::{CanCarryWeapon, Weapon};
 use shared::inventory::{HasInventory, Item};
 use shared::name::Name;
 use shared::player::Player;
@@ -26,16 +26,25 @@ pub fn replace_weapon_view(warrior: &Warrior, session: &Session, terminal: &mut 
     let available_weapons: Vec<(&Uuid, &Weapon)> = player.inventory().items()
         .iter()
         .filter_map(|(id, item)| {
-            match item {
+            let w = match item {
                 Item::Weapon(weapon) => Some((id, weapon)),
                 _ => None,
-            }
+            };
+			if w.is_none() {
+				return None;
+			}
+			let (id, weapon) = w.unwrap();
+			if !warrior.can_carry_weapon(weapon) {
+				return None;
+			}
+
+			Some((id, weapon))
         })
         .collect();
 	let select_title = if available_weapons.len() > 0 {
 		"Weapons in your inventory"
 	} else {
-		"You don't have any weapons"
+		&format!("You don't have any weapons suiting {}", warrior.name())
 	};
 	let mut selected_index: usize = 0;
 	let mut select_buf = panel_buffer(&terminal.get_frame().area());
