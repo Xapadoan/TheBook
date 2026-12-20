@@ -35,7 +35,7 @@ impl ShowWarriorFightReplay for FightReplay {
         let mut red_corner = Fighter::from(&*red_corner_warrior);
         let mut i = 0;
         while i < self.turn_summaries().len() {
-            let main_block = MainBlock::new(&format!(" Turn {} / {}", i, self.turn_summaries().len()));
+            let main_block = MainBlock::new(&format!(" Turn {} / {}", i + 1, self.turn_summaries().len()));
             let summary = TurnSummaryWidget::new(&self.turn_summaries()[i], &mut red_corner, &mut blue_corner);
             terminal.draw(|frame| {
                 frame.render_widget(&main_block, frame.area());
