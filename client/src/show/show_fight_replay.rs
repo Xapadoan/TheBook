@@ -10,6 +10,7 @@ use shared::unique_entity::UniqueEntity;
 use shared::warrior::Warrior;
 use uuid::Uuid;
 
+use crate::prompt::poll_key_press;
 use crate::show::ShowSelf;
 use crate::view::ViewError;
 use crate::widget::{MainBlock, TurnSummaryWidget};
@@ -42,7 +43,7 @@ impl ShowWarriorFightReplay for FightReplay {
                 frame.render_widget(summary, frame.area().inner(Margin::new(3, 2)));
             })?;
 
-            event::read()?;
+            poll_key_press()?;
             i += 1;
         }
 
