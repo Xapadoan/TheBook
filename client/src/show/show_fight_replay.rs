@@ -43,7 +43,7 @@ impl ShowWarriorFightReplay for FightReplay {
                 frame.render_widget(summary, frame.area().inner(Margin::new(3, 2)));
             })?;
 
-            poll_key_press()?;
+            while let None = poll_key_press()? {}
             i += 1;
         }
 
