@@ -7,6 +7,7 @@ use shared::unique_entity::UniqueEntity;
 
 use crate::auth::SessionManager;
 use crate::http::{app::AppState, transaction::{begin_transaction, commit_transaction}};
+use crate::repository::sql_repository::warriors::WarriorsRepository;
 use crate::repository::sql_repository::{RepositoryCreateTrx, players::{CreatePlayerSchema, PlayersRepository}};
 
 #[derive(Debug, Deserialize)]
@@ -29,6 +30,17 @@ pub async fn signup(
         eprintln!("[ERROR][signup] Failed to create player:\n{err:?}");
         StatusCode::INTERNAL_SERVER_ERROR
     })?;
+
+    let mut i = 0;
+    let warriors_repo = WarriorsRepository::new(state.db_pool());
+    while i < 8 {
+        warriors_repo.create_random_trx(player.uuid(), &mut trx).await.map_err(|err| {
+            eprintln!("[ERROR][signup] Failed to create warriors:\n{err}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
+        i += 1;
+    }
+
     let session_manager = SessionManager::build();
     if let Err(err) = session_manager {
         eprintln!("[ERROR][500] /auth/signup:\n{err}");

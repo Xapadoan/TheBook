@@ -5,7 +5,6 @@ use shared::name::Name;
 use shared::player::{Player, PlayerBuildError, PlayerBuilder};
 use shared::random::Random;
 use shared::tournament::Tournament;
-use shared::unique_entity::UniqueEntity;
 use shared::warrior::Warrior;
 use uuid::Uuid;
 
@@ -49,7 +48,6 @@ impl<'a> PlayerBuilder for BotPlayerBuilder<'a> {
             Uuid::new_v4(),
             "bot".to_string(),
             format!("{} organizers", self.tournament.name()),
-            self.warriors.into_iter().map(|w| w.uuid().clone()).collect(),
             Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
         )
     }

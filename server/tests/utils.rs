@@ -11,18 +11,10 @@ pub fn player_is_valid(player: &Player) -> bool {
 }
 
 pub fn test_player() -> Player {
-    let mut warriors = vec![];
-    let mut i = 0;
-    while i < 8 {
-        warriors.push(Uuid::new_v4());
-        i += 1;
-    }
-
     let player = Player::new(
         Uuid::new_v4(),
         "test.1234".to_string(),
         "Test".to_string(),
-        warriors,
         Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
     );
     assert!(player_is_valid(&player));

@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::repository::{
     RepositoryError, sql_repository::{
-        RepositoryReadTrx, players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository}, trx_repository::{RepositoryCreateTrx, RepositoryDeleteTrx, RepositorySearchTrx}, warriors::{WarriorsRepository, WarriorsSearchParams}
+        RepositoryReadTrx, players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository}, trx_repository::{RepositoryCreateTrx, RepositoryDeleteTrx, RepositorySearchTrx},
     }
 };
 
@@ -30,14 +30,6 @@ impl<'a> RepositoryCreateTrx<Player, CreatePlayerSchema> for PlayersRepository<'
             .await?;
         eprintln!("[DEBUG][PlayersRepository.create] Created Player: {}", item.uuid);
 
-        let warrior_repo = WarriorsRepository::new(self.db_pool);
-        let mut i = 0;
-        while i < 8 {
-            warrior_repo.create_random_trx(&item.uuid, trx).await?;
-            i += 1;
-        }
-        eprintln!("[DEBUG][PlayersRepository.create] Created weapons for player {}", item.uuid);
-
         let inventory_repo = PlayersInventoriesRepository::new(&self.db_pool);
         let inventory_schema = CreatePlayerInventorySchema::new(&item.uuid.to_string());
         inventory_repo.create_trx(&inventory_schema, trx).await?;
@@ -60,17 +52,6 @@ impl<'a> RepositoryReadTrx<PlayerFinalModel> for PlayersRepository<'a> {
         ).fetch_one(&mut **trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found player model {}", player.uuid);
 
-        let warriors_repo = WarriorsRepository::new(self.db_pool);
-        let warriors_uuids = warriors_repo.search_trx(&WarriorsSearchParams { player_uuids: vec![uuid.clone()] }, trx).await?;
-        eprintln!("[DEBUG][PlayersRepository.read] Found warriors models for player {}", player.uuid);
-
-        let mut warriors_models = vec![];
-        for warrior_uuid in warriors_uuids.into_iter() {
-            let warrior = warriors_repo.read_trx(&warrior_uuid, trx).await?;
-            warriors_models.push(warrior);
-        }
-        eprintln!("[DEBUG][PlayersRepository.read] Converted warriors models into usable ones for player: {}", player.uuid);
-
         let inventory_repo = PlayersInventoriesRepository::new(self.db_pool);
         let inventory_uuid = inventory_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![uuid.clone()] }, trx).await?;
         if inventory_uuid.is_empty() {
@@ -81,7 +62,6 @@ impl<'a> RepositoryReadTrx<PlayerFinalModel> for PlayersRepository<'a> {
 
         let player = PlayerFinalModel::new(
             player,
-            warriors_models,
             inventory_model,
         );
         Ok(player)

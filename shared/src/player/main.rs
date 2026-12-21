@@ -9,7 +9,6 @@ pub struct Player {
     uuid: Uuid,
     username: String,
     display_name: String,
-    warriors: Vec<Uuid>,
     inventory: Inventory,
 }
 
@@ -20,19 +19,16 @@ impl Player {
     pub fn display_name(&self) -> &str {
         &self.display_name
     }
-    // server only
     pub fn new(
         uuid: Uuid,
         username: String,
         display_name: String,
-        warriors: Vec<Uuid>,
         inventory: Inventory,
     ) -> Self {
         Self {
             uuid,
             username,
             display_name,
-            warriors,
             inventory,
         }
     }
