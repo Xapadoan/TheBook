@@ -39,16 +39,15 @@ impl<'a> Widget for &LimbWidget<'a> {
 			return;
 		}
 		let limb = self.limb.unwrap();
-		let mut border_style = if let Some(style) = self.override_border_style {
+		let border_style = if let Some(style) = self.override_border_style {
 			style
 		} else if limb.is_broken() {
 			Style::default().fg(Color::Yellow)
+		} else if let Some(_) = limb.protection() {
+			Style::default().fg(Color::LightGreen)
 		} else {
 			Style::default()
 		};
-		if let Some(_) = limb.protection() {
-			border_style = border_style.fg(Color::LightGreen)
-		}
 		let block = Block::bordered()
 			.border_style(border_style)
 			.title(limb.kind().show_self());
