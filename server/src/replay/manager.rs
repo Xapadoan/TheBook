@@ -4,13 +4,12 @@ use std::fmt::Display;
 use std::{fs, io};
 use std::path::PathBuf;
 
-use shared::player::Player;
 use shared::replay::turn_summary::TurnSummary;
 use shared::replay::{FightReplay, FightReplaySummary};
 use shared::tournament::contestant::TournamentContestant;
 use shared::tournament::Tournament;
 use shared::unique_entity::UniqueEntity;
-use shared::warrior::{Warrior, WarriorCollection};
+use shared::warrior::Warrior;
 use uuid::Uuid;
 
 use crate::repository::sql_repository::tournaments::{CreateTournamentSchema, TournamentSearchParams};
@@ -86,14 +85,14 @@ impl ReplayManager {
         return Err(ReplayManagerError::new(format!("Warrior with uuid {} was not found in round {}", warrior_uuid, round_index)))
     }
 
-    pub async fn map_warriors_to_replays<T>(tournament_manager: &TournamentManager<T>, player: &Player) -> Result<HashMap<Uuid, Vec<Uuid>>, ReplayManagerError>
+    pub async fn map_warriors_to_replays<T>(tournament_manager: &TournamentManager<T>, warriors: &Vec<&Warrior>) -> Result<HashMap<Uuid, Vec<Uuid>>, ReplayManagerError>
     where 
         T: RepositoryCreate<Tournament, CreateTournamentSchema> +
             RepositoryRead<Tournament> +
             RepositoryList<Tournament, TournamentSearchParams>
     {
         let mut map: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
-        for warrior in player.warriors() {
+        for warrior in warriors {
             if warrior.current_tournament().is_some() {
                 let tournament_uuid = warrior.current_tournament().as_ref().unwrap();
                 // let tournament_manager = TournamentManager::build()?;

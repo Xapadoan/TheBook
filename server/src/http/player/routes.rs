@@ -18,7 +18,7 @@ pub fn player_routes(app_state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/buy-item/:slot_uuid", patch(buy_item))
         .route("/sell-item/:slot_uuid", patch(sell_item))
         .nest("/tournaments", player_tournaments_routes(app_state.clone()))
-        .nest("/warriors", player_warriors_routes())
+        .nest("/warriors", player_warriors_routes(app_state.clone()))
         .nest("/replays", player_replays_routes())
         .layer(axum::middleware::from_fn_with_state(app_state, session_auth))
 }

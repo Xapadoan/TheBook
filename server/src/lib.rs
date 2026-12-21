@@ -13,8 +13,6 @@ mod player {
         mod replace_protection;
         pub use replace_protection::ReplaceProtection;
     }
-    mod manager;
-    pub use manager::PlayerManager;
 }
 
 pub mod replay {

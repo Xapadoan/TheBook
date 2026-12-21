@@ -62,8 +62,6 @@ pub mod warrior {
     pub use main::*;
 
     mod names;
-    mod warrior_collection;
-    pub use warrior_collection::{WarriorCollection, MutableWarriorCollection};
 }
 
 pub mod equipment {

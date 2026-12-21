@@ -14,7 +14,7 @@ use shared::player::Player;
 use shared::replay::{FightReplay, FightReplaySummary};
 use shared::tournament::Tournament;
 use shared::unique_entity::UniqueEntity;
-use shared::warrior::{Warrior, WarriorCollection};
+use shared::warrior::Warrior;
 
 use crate::fetcher::{ApiFetcher, ToQueryString};
 use crate::prompt::{select, yes_no_prompt};
@@ -52,8 +52,9 @@ pub fn replays_view(session: &Session, terminal: &mut DefaultTerminal) -> Result
             continue;
         }
 
-        let mut warriors: Vec<&Warrior> = player.warriors()
-            .iter()
+        let warriors: Vec<Warrior> = fetcher.get("/player/warriors")?;
+        let mut warriors: Vec<Warrior> = warriors
+            .into_iter()
             .filter(|w| warriors_uuids.contains(w.uuid()))
             .collect();
         while warriors.len() > 0 {
@@ -85,7 +86,7 @@ pub fn replays_view(session: &Session, terminal: &mut DefaultTerminal) -> Result
 	        let warrior = warriors.remove(selection);
 	        let number_of_rounds = tournament_replay.number_of_rounds();
 
-	        show_warrior_tournament(&fetcher, &replay_uuid, warrior, number_of_rounds, terminal)?;
+	        show_warrior_tournament(&fetcher, &replay_uuid, &warrior, number_of_rounds, terminal)?;
 	        fetcher.patch::<(), ()>(
 	            format!("/player/warriors/{}/remove-from-replay", warrior.uuid().to_string()).as_str(),
 	            (),
@@ -158,9 +159,9 @@ fn show_warrior_tournament(
 
 fn replace_dead_warriors(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
-    let player: Player = fetcher.get("/player")?;
+    let warriors: Vec<Warrior> = fetcher.get("/player/warriors")?;
     let main_block = MainBlock::new("Sorry for your losses");
-    for warrior in player.warriors() {
+    for warrior in warriors {
         if warrior.is_dead() {
             fetcher.delete::<()>(
                 format!("/player/warriors/{}", warrior.uuid().to_string()).as_str()

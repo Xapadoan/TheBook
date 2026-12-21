@@ -4,11 +4,10 @@ use shared::auth::Session;
 use shared::equipment::weapon::OptionalMutableWeapon;
 use shared::health::{IsDead, IsUnconscious};
 use shared::name::Name;
-use shared::player::Player;
 use shared::tournament::contestant::TournamentContestant;
 use shared::tournament::Tournament;
 use shared::unique_entity::UniqueEntity;
-use shared::warrior::{Warrior, WarriorCollection};
+use shared::warrior::Warrior;
 use uuid::Uuid;
 
 use crate::fetcher::ApiFetcher;
@@ -19,7 +18,6 @@ use super::ViewError;
 
 pub fn register_to_tournament(session: &Session, terminal: &mut DefaultTerminal) -> Result<(), ViewError> {
     let fetcher = ApiFetcher::new(session);
-    let player: Player = fetcher.get("/player")?;
     let tournament: Tournament = fetcher.get("/tournaments/playable")?;
 
     let send_warriors: bool;
@@ -37,8 +35,9 @@ pub fn register_to_tournament(session: &Session, terminal: &mut DefaultTerminal)
         return Ok(());
     }
 
-    let warriors: Vec<&Warrior> = player.warriors()
-        .iter()
+    let warriors: Vec<Warrior> = fetcher.get("/player/warriors")?;
+    let warriors: Vec<Warrior> = warriors
+        .into_iter()
         .filter(|w| w.current_tournament().is_none() && !w.is_dead() && !w.is_unconscious() && w.weapon().is_some())
         .collect();
     let cards: Vec<WarriorWidget<'_>> = warriors.iter()

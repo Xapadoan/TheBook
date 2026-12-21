@@ -1,16 +1,11 @@
 use std::collections::HashMap;
 
-use shared::{inventory::Inventory, player::Player, random::Random, warrior::{Warrior, WarriorCollection}};
+use shared::{inventory::Inventory, player::Player};
 use uuid::Uuid;
 
 pub fn player_is_valid(player: &Player) -> bool {
-    assert_eq!(
-        player.warriors().len(),
-        8,
-        "Player has {} warriors instead of {}",
-        player.warriors().len(),
-        8,
-    );
+    assert_eq!(player.username().is_empty(), false, "Username is empty");
+    assert_eq!(player.display_name().is_empty(), false, "Display name is empty");
 
     true
 }
@@ -19,7 +14,7 @@ pub fn test_player() -> Player {
     let mut warriors = vec![];
     let mut i = 0;
     while i < 8 {
-        warriors.push(Warrior::random());
+        warriors.push(Uuid::new_v4());
         i += 1;
     }
 

@@ -16,14 +16,14 @@ use super::{
     replace_weapon::replace_weapon,
 };
 
-pub fn player_warriors_routes() -> Router<Arc<AppState>> {
+pub fn player_warriors_routes(app_state: Arc<AppState>) -> Router<Arc<AppState>> {
     let single_warrior_routes = Router::new()
         .route("/", get(read_warrior).delete(remove_warrior))
         .route("/level-up", patch(level_up))
         .route("/replace-weapon", patch(replace_weapon))
         .route("/replace-protection", patch(replace_protection))
         .route("/remove-from-replay", patch(remove_warrior_from_replay))
-        .layer(axum::middleware::from_fn(get_player_warrior));
+        .layer(axum::middleware::from_fn_with_state(app_state, get_player_warrior));
     Router::new()
         .route("/", get(read_all_warriors))
         .route("/random", post(gen_random_warrior))

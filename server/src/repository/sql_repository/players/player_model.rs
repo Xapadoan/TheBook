@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use shared::{inventory::Inventory, player::Player, warrior::Warrior};
+use shared::{inventory::Inventory, player::Player, unique_entity::UniqueEntity, warrior::Warrior};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -41,14 +41,14 @@ impl TryFrom<PlayerFinalModel> for Player {
     fn try_from(value: PlayerFinalModel) -> Result<Self, Self::Error> {
         let warriors: Result<Vec<Warrior>, uuid::Error> = value.warriors_models
             .into_iter()
-            .map(|model| Warrior::try_from(model))
+            .map(|model| Warrior::try_from(model) )
             .collect();
         let inventory = Inventory::try_from(value.inventory_model)?;
         let player = Self::new(
             Uuid::parse_str(&value.player_model.uuid)?,
             value.player_model.username.clone(),
             value.player_model.username,
-            warriors?,
+            warriors?.iter().map(|w| { w.uuid().clone() }).collect(),
             inventory,
         );
 
