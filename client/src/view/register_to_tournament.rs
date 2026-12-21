@@ -12,7 +12,7 @@ use shared::warrior::{Warrior, WarriorCollection};
 use uuid::Uuid;
 
 use crate::fetcher::ApiFetcher;
-use crate::prompt::{carrousel, input};
+use crate::prompt::{carrousel, yes_no_prompt};
 use crate::widget::WarriorWidget;
 
 use super::ViewError;
@@ -22,24 +22,17 @@ pub fn register_to_tournament(session: &Session, terminal: &mut DefaultTerminal)
     let player: Player = fetcher.get("/player")?;
     let tournament: Tournament = fetcher.get("/tournaments/playable")?;
 
-    let mut user_input = String::from("");
+    let send_warriors: bool;
     loop {
 		terminal.draw(|_| {})?;
-        if input(
+        if let Some(input) = yes_no_prompt(
             terminal.get_frame().buffer_mut(),
             &format!("A tournament, the {} will start soon, do you want to send warriors ?", tournament.name()),
-            &mut user_input
         )? {
-            if user_input.to_lowercase().starts_with('y') {
-                break;
-            } else if user_input.to_lowercase().starts_with('n') {
-                break;
-            } else {
-                user_input = String::from("")
-            }
+            send_warriors = input;
+            break;
         }
     }
-    let send_warriors = user_input.to_lowercase().starts_with('y');
     if !send_warriors {
         return Ok(());
     }

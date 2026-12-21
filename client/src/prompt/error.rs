@@ -6,7 +6,7 @@ pub struct PromptError {
 }
 
 impl PromptError {
-    fn new(message: &str) -> Self {
+    pub fn new(message: &str) -> Self {
         Self { message: format!("PromptError:\n{message}")}
     }
 }

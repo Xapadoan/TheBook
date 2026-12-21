@@ -17,7 +17,7 @@ use shared::unique_entity::UniqueEntity;
 use shared::warrior::{Warrior, WarriorCollection};
 
 use crate::fetcher::{ApiFetcher, ToQueryString};
-use crate::prompt::{input, select};
+use crate::prompt::{select, yes_no_prompt};
 use crate::show::ShowWarriorFightReplay;
 use crate::widget::MainBlock;
 
@@ -37,24 +37,17 @@ pub fn replays_view(session: &Session, terminal: &mut DefaultTerminal) -> Result
             continue;
         }
         let warriors_uuids = warriors_uuids.unwrap();
-        let mut user_input = String::from("");
+        let show_replay: bool;
         loop {
             terminal.draw(|_| {})?;
-            if input(
+            if let Some(input) = yes_no_prompt(
                 terminal.current_buffer_mut(),
                 &format!("The {} ended, {} of your warriors were there. Do you want to see what happened ?", tournament_replay.name(), warriors_uuids.len()),
-                &mut user_input,
             )? {
-                if user_input.to_lowercase().starts_with('y') {
-                    break;
-                } else if user_input.to_lowercase().starts_with('n') {
-                    break;
-                } else {
-                    user_input = String::from("");
-                }
+                show_replay = input;
+                break;
             }
         }
-        let show_replay = user_input.to_lowercase().starts_with('y');
         if !show_replay {
             continue;
         }
@@ -138,23 +131,16 @@ fn show_warrior_tournament(
                 round_index + 1,
             )
         };
-        let mut show_replay = false;
-        let mut user_input = String::from("");
+        let show_replay;
         let mut buf = Buffer::empty(terminal.get_frame().area().clone().inner(Margin { horizontal: 1, vertical: 1 }));
         'user_input: loop {
             terminal.draw(|frame| {
                 frame.buffer_mut().merge(&buf);
                 frame.render_widget(&main_block, frame.area());
             })?;
-            if input(&mut buf, &prompt, &mut user_input)? {
-                if user_input.to_lowercase().starts_with('y') {
-                    show_replay = true;
-                    break 'user_input;
-                } else if user_input.to_lowercase().starts_with('n') {
-                    break 'user_input;
-                } else {
-                    user_input = String::from("");
-                }
+            if let Some(input) = yes_no_prompt(&mut buf, &prompt)? {
+                show_replay = input;
+                break 'user_input;
             }
         }
         if show_replay {

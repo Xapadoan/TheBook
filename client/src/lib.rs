@@ -10,6 +10,11 @@ mod prompt {
     pub use input::input;
     mod select;
     pub use select::select;
+    mod poll_key_press;
+    pub use poll_key_press::poll_key_press;
+    mod prompt_control;
+    mod yes_no_prompt;
+    pub use yes_no_prompt::yes_no_prompt;
 }
 mod fetcher;
 
