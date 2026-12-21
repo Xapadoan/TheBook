@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::inventory::{HasInventory, HasMutableInventory, Inventory};
 use crate::unique_entity::UniqueEntity;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -9,7 +8,6 @@ pub struct Player {
     uuid: Uuid,
     username: String,
     display_name: String,
-    inventory: Inventory,
 }
 
 impl Player {
@@ -23,13 +21,11 @@ impl Player {
         uuid: Uuid,
         username: String,
         display_name: String,
-        inventory: Inventory,
     ) -> Self {
         Self {
             uuid,
             username,
             display_name,
-            inventory,
         }
     }
 }
@@ -37,17 +33,5 @@ impl Player {
 impl UniqueEntity for Player {
     fn uuid(&self) -> &Uuid {
         &self.uuid
-    }
-}
-
-impl HasInventory for Player {
-    fn inventory(&self) -> &Inventory {
-        &self.inventory
-    }
-}
-
-impl HasMutableInventory for Player {
-    fn inventory_mut(&mut self) -> &mut Inventory {
-        &mut self.inventory
     }
 }

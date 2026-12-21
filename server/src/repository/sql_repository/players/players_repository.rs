@@ -1,24 +1,20 @@
 use shared::player::Player;
-use sqlx::{MySql, Pool, Transaction};
+use sqlx::{MySql, Transaction};
 use uuid::Uuid;
 
 use crate::repository::{
-    RepositoryError, sql_repository::{
-        RepositoryReadTrx, players_inventories::{CreatePlayerInventorySchema, PlayerInventoriesSearchParams, PlayersInventoriesRepository}, trx_repository::{RepositoryCreateTrx, RepositoryDeleteTrx, RepositorySearchTrx},
-    }
+    RepositoryError, sql_repository::{RepositoryReadTrx, trx_repository::{RepositoryCreateTrx, RepositoryDeleteTrx}}
 };
 
-use super::{CreatePlayerSchema, PlayerFinalModel, PlayerModel};
+use super::{CreatePlayerSchema, PlayerModel};
 
-pub struct PlayersRepository<'a> {
-    db_pool: &'a Pool<MySql>,
-}
-impl<'a> PlayersRepository<'a> {
-    pub fn new(db_pool: &'a Pool<MySql>) -> Self {
-        Self { db_pool }
+pub struct PlayersRepository;
+impl PlayersRepository {
+    pub fn new() -> Self {
+        Self {}
     }
 }
-impl<'a> RepositoryCreateTrx<Player, CreatePlayerSchema> for PlayersRepository<'a> {
+impl RepositoryCreateTrx<Player, CreatePlayerSchema> for PlayersRepository {
     async fn create_trx<'b>(&self, item: &CreatePlayerSchema, trx: &mut Transaction<'b, MySql>) -> Result<Player, RepositoryError> {
         eprintln!("[DEBUG][PlayersRepository.create] Begin Transaction");
         sqlx::query!(
@@ -30,21 +26,14 @@ impl<'a> RepositoryCreateTrx<Player, CreatePlayerSchema> for PlayersRepository<'
             .await?;
         eprintln!("[DEBUG][PlayersRepository.create] Created Player: {}", item.uuid);
 
-        let inventory_repo = PlayersInventoriesRepository::new(&self.db_pool);
-        let inventory_schema = CreatePlayerInventorySchema::new(&item.uuid.to_string());
-        inventory_repo.create_trx(&inventory_schema, trx).await?;
-        eprintln!("[DEBUG][PlayersRepository.create] Inventory {} created for user {}", inventory_schema.uuid, &item.uuid);
-
-        eprintln!("[DEBUG][PlayersRepository.create] Transaction committed");
-
         let created_player = self.read_trx(&item.uuid, trx).await?;
         let player = Player::try_from(created_player)?;
         Ok(player)
     }
 }
 
-impl<'a> RepositoryReadTrx<PlayerFinalModel> for PlayersRepository<'a> {
-    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerFinalModel, RepositoryError> {
+impl RepositoryReadTrx<PlayerModel> for PlayersRepository {
+    async fn read_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<PlayerModel, RepositoryError> {
         let player = sqlx::query_as!(
             PlayerModel,
             "SELECT * FROM players WHERE uuid = ?",
@@ -52,23 +41,11 @@ impl<'a> RepositoryReadTrx<PlayerFinalModel> for PlayersRepository<'a> {
         ).fetch_one(&mut **trx).await?;
         eprintln!("[DEBUG][PlayersRepository.read] Found player model {}", player.uuid);
 
-        let inventory_repo = PlayersInventoriesRepository::new(self.db_pool);
-        let inventory_uuid = inventory_repo.search_trx(&PlayerInventoriesSearchParams { player_uuids: vec![uuid.clone()] }, trx).await?;
-        if inventory_uuid.is_empty() {
-            return Err(RepositoryError::new(format!("Inventory not found for player {uuid}")));
-        }
-        let inventory_model = inventory_repo.read_trx(&inventory_uuid[0], trx).await?;
-        eprintln!("[DEBUG][PlayersRepository.read] Found inventory model for player {}", player.uuid);
-
-        let player = PlayerFinalModel::new(
-            player,
-            inventory_model,
-        );
         Ok(player)
     }
 }
 
-impl<'a> RepositoryDeleteTrx for PlayersRepository<'a> {
+impl RepositoryDeleteTrx for PlayersRepository {
     async fn delete_trx<'b>(&self, uuid: &Uuid, trx: &mut Transaction<'b, MySql>) -> Result<(), RepositoryError> {
         sqlx::query!(
             "DELETE FROM players WHERE uuid = ?",

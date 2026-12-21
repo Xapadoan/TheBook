@@ -36,7 +36,7 @@ pub async fn session_auth(
                 return Err(StatusCode::NOT_FOUND);
             }
             let session = session.unwrap();
-            let player_repository = PlayersRepository::new(state.db_pool());
+            let player_repository = PlayersRepository::new();
             let mut trx = state.db_pool().begin().await.map_err(|err| {
                 eprintln!("[ERROR][session_auth] Failed to begin transaction:\n{err:?}");
                 StatusCode::INTERNAL_SERVER_ERROR

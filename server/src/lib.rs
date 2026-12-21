@@ -13,6 +13,11 @@ mod player {
         mod replace_protection;
         pub use replace_protection::ReplaceProtection;
     }
+
+    pub mod inventory {
+        mod read_player_inventory_usecase;
+        pub use read_player_inventory_usecase::ReadPlayerInventoryUsecase;
+    }
 }
 
 pub mod replay {
@@ -39,6 +44,8 @@ mod http {
         pub use auth::session_auth;
         mod get_player_warrior;
         pub use get_player_warrior::get_player_warrior;
+        mod get_player_inventory;
+        pub use get_player_inventory::get_player_inventory;
         mod get_tournament;
         pub use get_tournament::get_tournament;
         mod get_replay;
@@ -57,9 +64,14 @@ mod http {
     mod player {
         mod routes;
         mod read;
-        mod buy_item;
-        mod sell_item;
         pub use routes::player_routes;
+        mod inventory {
+            mod read;
+            mod buy_item;
+            mod sell_item;
+            mod routes;
+            pub use routes::player_inventory_routes;
+        }
         mod tournaments {
             mod routes;
             mod new_replays;
@@ -166,7 +178,7 @@ pub mod repository {
         }
         pub mod players {
             mod player_model;
-            pub use player_model::{PlayerModel, PlayerFinalModel, PlayerModelError};
+            pub use player_model::{PlayerModel, PlayerModelError};
             mod player_schemas;
             pub use player_schemas::{CreatePlayerSchema, UpdatePlayerSchema};
             mod players_repository;
@@ -255,7 +267,7 @@ pub async fn run(config: &Config) -> Result<(), Box<dyn Error>> {
         println!("Running tournaments");
         run_tournaments(
             &TournamentsRepository::new(&db_pool),
-            &PlayersRepository::new(&db_pool),
+            &PlayersRepository::new(),
             &PlayersInventoriesRepository::new(&db_pool),
             &TournamentsWarriorsRepository::new(&db_pool),
             &db_pool,

@@ -6,10 +6,7 @@ use ratatui::layout::Margin;
 use ratatui::widgets::Block;
 
 use shared::{
-    auth::Session,
-    inventory::{GoldValue, HasInventory, Item},
-    player::Player,
-    shop::Shop,
+    auth::Session, inventory::{GoldValue, HasInventory, Inventory, Item}, shop::Shop,
 };
 use uuid::Uuid;
 
@@ -77,7 +74,7 @@ fn buy_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(
 		terminal.get_frame().area().clone().inner(Margin::new(5, 5))
 	);
     let fetcher = ApiFetcher::new(session);
-    let player: Player = fetcher.get("/player")?;
+    let inventory: Inventory = fetcher.get("/player/inventory")?;
     let shop: Shop = fetcher.get("/shop")?;
 
     let options: Vec<(&Uuid, &Item)> = shop.inventory().items()
@@ -91,7 +88,7 @@ fn buy_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(
         })?;
         if select(
             &mut buf,
-            &format!("You have {} gold. Select an item to buy:", player.inventory().gold()),
+            &format!("You have {} gold. Select an item to buy:", inventory.gold()),
             &mut selected_index,
             &options,
             |(_, item)| {
@@ -104,7 +101,7 @@ fn buy_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<(
 
     if let Some((id, _)) = options.get(selected_index) {
         fetcher.patch::<(), Item>(
-            format!("/player/buy-item/{}", id.to_string()).as_str(),
+            format!("/player/inventory/buy-item/{}", id.to_string()).as_str(),
             (),
         )?;
         buy_items_view(session, terminal)?;
@@ -118,8 +115,8 @@ fn sell_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<
 		terminal.get_frame().area().clone().inner(Margin::new(5, 5))
 	);
     let fetcher = ApiFetcher::new(session);
-    let player: Player = fetcher.get("/player")?;
-	let options: Vec<(&Uuid, &Item)> = player.inventory().items()
+    let inventory: Inventory = fetcher.get("/player/inventory")?;
+	let options: Vec<(&Uuid, &Item)> = inventory.items()
 		.iter()
 		.collect();
 	let mut selected_index: usize = 0;
@@ -130,7 +127,7 @@ fn sell_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<
 		})?;
         if select(
 			&mut buf,
-            &format!("You have {} gold. Select an item to sell:", player.inventory().gold()),
+            &format!("You have {} gold. Select an item to sell:", inventory.gold()),
 			&mut selected_index,
             &options,
             |(_, item)| {
@@ -144,7 +141,7 @@ fn sell_items_view(session: &Session, terminal: &mut DefaultTerminal) -> Result<
 	
 	if let Some((id, _)) = options.get(selected_index) {
 		fetcher.patch::<(), ()>(
-			format!("/player/sell-item/{}", id.to_string()).as_str(),
+			format!("/player/inventory/sell-item/{}", id.to_string()).as_str(),
 			(),
 		)?;
 		sell_items_view(session, terminal)?;

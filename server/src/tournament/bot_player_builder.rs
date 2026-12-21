@@ -1,12 +1,10 @@
-use std::collections::HashMap;
+use uuid::Uuid;
 
-use shared::inventory::Inventory;
 use shared::name::Name;
 use shared::player::{Player, PlayerBuildError, PlayerBuilder};
 use shared::random::Random;
 use shared::tournament::Tournament;
 use shared::warrior::Warrior;
-use uuid::Uuid;
 
 pub struct BotPlayerBuilder<'a> {
     tournament: &'a Tournament,
@@ -48,7 +46,6 @@ impl<'a> PlayerBuilder for BotPlayerBuilder<'a> {
             Uuid::new_v4(),
             "bot".to_string(),
             format!("{} organizers", self.tournament.name()),
-            Inventory::new(Uuid::new_v4(), 0, HashMap::new()),
         )
     }
 }

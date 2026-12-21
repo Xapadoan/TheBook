@@ -3,8 +3,8 @@ use std::sync::Arc;
 use axum::{extract::{Path, State}, http::StatusCode, Extension, Json};
 use serde_json::{json, Value};
 
-use shared::{equipment::{protection::Protection, weapon::Weapon}, inventory::{GoldValue, HasInventory, HasMutableInventory, Item, MutableItemsMap}};
-use shared::player::Player;
+use shared::equipment::{protection::Protection, weapon::Weapon};
+use shared::inventory::{GoldValue, HasMutableInventory, Inventory, Item, MutableItemsMap};
 use shared::unique_entity::UniqueEntity;
 
 use crate::http::app::AppState;
@@ -20,7 +20,7 @@ use crate::shop::ShopManager;
 
 #[axum::debug_handler]
 pub async fn buy_item(
-    Extension(player): Extension<Player>,
+    Extension(inventory): Extension<Inventory>,
     Path(slot_uuid): Path<uuid::Uuid>,
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Value>, StatusCode> {
@@ -41,7 +41,7 @@ pub async fn buy_item(
         return Err(StatusCode::NOT_FOUND);
     }
     let item = item.unwrap();
-    if player.inventory().gold() < item.gold_value() {
+    if inventory.gold() < item.gold_value() {
         // TODO: Should return OK with { success: false } body, or Result
         return Err(StatusCode::NOT_FOUND);
     }
@@ -76,16 +76,16 @@ pub async fn buy_item(
     };
 
     let inventory_model = UpdatePlayerInventorySchema::new(
-        player.inventory().gold() - item.gold_value(),
+        inventory.gold() - item.gold_value(),
         vec![CreatePlayerInventorySlotSchema::from_item(
-            player.inventory().uuid(),
+            inventory.uuid(),
             &created_item,
         )],
         vec![]
     );
     let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
-    if let Err(err) = inventory_repo.update_trx(player.inventory().uuid(), &inventory_model, &mut trx).await {
-        eprintln!("[ERROR][buy_item] Failed to update player inventory {}:\n{err:?}", player.inventory().uuid());
+    if let Err(err) = inventory_repo.update_trx(inventory.uuid(), &inventory_model, &mut trx).await {
+        eprintln!("[ERROR][buy_item] Failed to update player inventory {}:\n{err:?}", inventory.uuid());
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
 

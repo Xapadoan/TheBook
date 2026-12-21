@@ -2,10 +2,9 @@ use ratatui::{DefaultTerminal, crossterm::event::{self, Event, KeyCode}, layout:
 use std::time::Duration;
 use uuid::Uuid;
 
-use shared::auth::Session;
+use shared::{auth::Session, inventory::Inventory};
 use shared::equipment::protection::{CanWearProtection, Protection};
-use shared::inventory::{HasInventory, Item};
-use shared::player::Player;
+use shared::inventory::Item;
 use shared::warrior::Warrior;
 use shared::warrior::body::HasBody;
 use shared::warrior::body::body_part::{BodyPart, BodyPartKind, BodySide, OptionalBodyPart, PROTECTABLE_BODY_PARTS};
@@ -19,8 +18,8 @@ pub fn select_limb_view(
 	terminal: &mut DefaultTerminal,
 ) -> Result<(), ViewError> {
 	let fetcher = ApiFetcher::new(session);
-	let player: Player = fetcher.get("/player")?;
-	let all_protections: Vec<Protection> = player.inventory().items().values()
+	let inventory: Inventory = fetcher.get("/player/inventory")?;
+	let all_protections: Vec<Protection> = inventory.items().values()
 		.filter_map(|item| {
 			match item {
 				Item::Protection(p) => Some(p.clone()),

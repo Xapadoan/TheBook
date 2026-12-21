@@ -15,7 +15,7 @@ use uuid::Uuid;
 use crate::{
     repository::{
         RepositoryList, RepositoryUpdate, sql_repository::{
-            RepositoryCreateTrx, RepositoryDeleteTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayerFinalModel}, players_inventories::{
+            RepositoryCreateTrx, RepositoryDeleteTrx, RepositoryReadTrx, RepositorySearchTrx, RepositoryUpdateTrx, bodies::BodiesRepository, players::{CreatePlayerSchema, PlayerModel}, players_inventories::{
                 CreatePlayerInventorySchema,
                 CreatePlayerInventorySlotSchema,
                 PlayerInventoriesSearchParams,
@@ -40,7 +40,7 @@ where
     T: RepositoryList<Tournament, TournamentSearchParams> +
         RepositoryUpdate<Tournament, UpdateTournamentSchema>,
     P: RepositoryCreateTrx<Player, CreatePlayerSchema> +
-        RepositoryReadTrx<PlayerFinalModel> +
+        RepositoryReadTrx<PlayerModel> +
         RepositoryDeleteTrx,
 {
     let warriors_repo = WarriorsRepository::new(db_pool);
@@ -114,7 +114,7 @@ async fn gen_bot_player<'a, P, Wa, I, We>(
     trx: &mut Transaction<'a, MySql>,
 ) -> Result<Player, TournamentManagerError>
 where
-    P: RepositoryReadTrx<PlayerFinalModel>,
+    P: RepositoryReadTrx<PlayerModel>,
     Wa: RepositoryCreateTrx<WarriorFinalModel, CreateWarriorSchema>,
     I: RepositoryCreateTrx<PlayerInventoryFinalModel, CreatePlayerInventorySchema>,
     We: RepositoryCreateTrx<WeaponModel, CreateWeaponSchema>

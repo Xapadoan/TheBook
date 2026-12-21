@@ -2,11 +2,11 @@ use std::fmt::Display;
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use shared::{inventory::Inventory, player::Player};
+use shared::player::Player;
 use sqlx::FromRow;
 use uuid::Uuid;
 
-use crate::repository::{sql_repository::players_inventories::{PlayerInventoryFinalModel, PlayerInventoryModelError}, RepositoryError};
+use crate::repository::{sql_repository::players_inventories::PlayerInventoryModelError, RepositoryError};
 
 #[derive(Debug, Serialize, Deserialize,  FromRow)]
 pub struct PlayerModel {
@@ -17,31 +17,14 @@ pub struct PlayerModel {
     #[serde(rename = "updatedAt")]
     pub updated_at: DateTime<Utc>,
 }
-pub struct PlayerFinalModel {
-    pub player_model: PlayerModel,
-    pub inventory_model: PlayerInventoryFinalModel,
-}
-impl PlayerFinalModel {
-    pub fn new(
-        player_model: PlayerModel,
-        inventory_model: PlayerInventoryFinalModel,
-    ) -> Self {
-        Self {
-            player_model,
-            inventory_model,
-        }
-    }
-}
-impl TryFrom<PlayerFinalModel> for Player {
+impl TryFrom<PlayerModel> for Player {
     type Error = PlayerModelError;
 
-    fn try_from(value: PlayerFinalModel) -> Result<Self, Self::Error> {
-        let inventory = Inventory::try_from(value.inventory_model)?;
+    fn try_from(value: PlayerModel) -> Result<Self, Self::Error> {
         let player = Self::new(
-            Uuid::parse_str(&value.player_model.uuid)?,
-            value.player_model.username.clone(),
-            value.player_model.username,
-            inventory,
+            Uuid::parse_str(&value.uuid)?,
+            value.username.clone(),
+            value.username,
         );
 
         Ok(player)

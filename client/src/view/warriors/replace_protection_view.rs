@@ -2,9 +2,8 @@ use ratatui::DefaultTerminal;
 use ratatui::layout::Margin;
 use shared::auth::Session;
 use shared::equipment::protection::{CanWearProtection, Protection};
-use shared::inventory::{HasInventory, Item};
+use shared::inventory::{Inventory, Item};
 use shared::name::Name;
-use shared::player::Player;
 use shared::unique_entity::UniqueEntity;
 use shared::warrior::{Warrior, body::{HasBody, body_part::{BodyPartKind, OptionalBodyPart}}};
 use uuid::Uuid;
@@ -27,8 +26,8 @@ pub fn replace_protection_view(
     }
     let body_part = body_part.clone().unwrap();
     let fetcher = ApiFetcher::new(session);
-    let player: Player = fetcher.get("/player")?;
-    let available_protections: Vec<(&Uuid, &Protection)> = player.inventory().items()
+    let inventory: Inventory = fetcher.get("/player/inventory")?;
+    let available_protections: Vec<(&Uuid, &Protection)> = inventory.items()
         .iter()
         .filter_map(|(id, item)| {
             match item {

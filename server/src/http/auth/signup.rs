@@ -7,6 +7,7 @@ use shared::unique_entity::UniqueEntity;
 
 use crate::auth::SessionManager;
 use crate::http::{app::AppState, transaction::{begin_transaction, commit_transaction}};
+use crate::repository::sql_repository::players_inventories::{CreatePlayerInventorySchema, PlayersInventoriesRepository};
 use crate::repository::sql_repository::warriors::WarriorsRepository;
 use crate::repository::sql_repository::{RepositoryCreateTrx, players::{CreatePlayerSchema, PlayersRepository}};
 
@@ -22,7 +23,7 @@ pub async fn signup(
 ) -> Result<Json<Value>, StatusCode> {
     let mut trx = begin_transaction("signup", &state).await?;
 
-    let players_repo = PlayersRepository::new(state.db_pool());
+    let players_repo = PlayersRepository::new();
     let player = players_repo.create_trx(
         &CreatePlayerSchema::new(&payload.username),
         &mut trx
@@ -40,6 +41,12 @@ pub async fn signup(
         })?;
         i += 1;
     }
+
+    let inventory_repo = PlayersInventoriesRepository::new(state.db_pool());
+    inventory_repo.create_trx(&CreatePlayerInventorySchema::new(&player.uuid().to_string()), &mut trx).await.map_err(|err| {
+        eprintln!("[ERROR][signup] Failed to create player inventory:\n{err}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
 
     let session_manager = SessionManager::build();
     if let Err(err) = session_manager {
