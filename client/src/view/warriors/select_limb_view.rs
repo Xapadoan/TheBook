@@ -1,4 +1,4 @@
-use ratatui::{DefaultTerminal, crossterm::event::{self, Event, KeyCode}, layout::Margin, text::Line, widgets::{Block, Padding, Paragraph, Widget}};
+use ratatui::{DefaultTerminal, crossterm::event::{self, Event}, layout::Margin, text::Line, widgets::{Block, Padding, Paragraph, Widget}};
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -9,7 +9,7 @@ use shared::warrior::Warrior;
 use shared::warrior::body::HasBody;
 use shared::warrior::body::body_part::{BodyPart, BodyPartKind, BodySide, OptionalBodyPart, PROTECTABLE_BODY_PARTS};
 
-use crate::{fetcher::ApiFetcher, show::ShowSelfExtended, view::{ViewError, warriors::right_panel::panel_buffer}, widget::{MainBlock, WarriorWidget}};
+use crate::{fetcher::ApiFetcher, prompt::PromptControl, show::ShowSelfExtended, view::{ViewError, warriors::right_panel::panel_buffer}, widget::{MainBlock, WarriorWidget}};
 use super::replace_protection_view::replace_protection_view;
 
 pub fn select_limb_view(
@@ -70,17 +70,17 @@ pub fn select_limb_view(
 				if key.is_release() | key.is_repeat() {
 					continue;
 				}
-				match key.code {
-					KeyCode::Enter => {
+				match PromptControl::try_from(key.code).ok() {
+					Some(PromptControl::Enter) => {
 						break;
 					},
-					KeyCode::Esc => {
+					Some(PromptControl::Quit) => {
 						return Ok(());
 					},
-					KeyCode::Up | KeyCode::Char('w') => handle_up_key(&mut selected_part, &available_body_parts),
-					KeyCode::Down | KeyCode::Char('s') => handle_down_key(&mut selected_part, &available_body_parts),
-					KeyCode::Right | KeyCode::Char('d') => handle_right_key(&mut selected_part, &available_body_parts),
-					KeyCode::Left | KeyCode::Char('a') => handle_left_key(&mut selected_part, &available_body_parts),
+					Some(PromptControl::MoveUp) => handle_up_key(&mut selected_part, &available_body_parts),
+					Some(PromptControl::MoveDown) => handle_down_key(&mut selected_part, &available_body_parts),
+					Some(PromptControl::MoveLeft) => handle_right_key(&mut selected_part, &available_body_parts),
+					Some(PromptControl::MoveRight) => handle_left_key(&mut selected_part, &available_body_parts),
 					_ => {},
 				}
 			}

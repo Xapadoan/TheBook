@@ -13,6 +13,7 @@ mod prompt {
     mod poll_key_press;
     pub use poll_key_press::poll_key_press;
     mod prompt_control;
+    pub use prompt_control::PromptControl;
     mod yes_no_prompt;
     pub use yes_no_prompt::yes_no_prompt;
 }
