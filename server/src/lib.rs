@@ -122,8 +122,8 @@ mod tournament {
 }
 
 mod warrior {
-    mod manager;
-    pub use manager::{WarriorManager, WarriorManagerError};
+    mod apply_passive_healing_usecase;
+    pub use apply_passive_healing_usecase::{ApplyPassiveHealingUsecase, ApplyPassiveHealingUsecaseError};
 }
 
 pub mod repository {

@@ -13,7 +13,7 @@ use crate::repository::sql_repository::players_inventories::PlayerInventoryModel
 use crate::repository::sql_repository::tournaments::{CreateTournamentSchema, TournamentSearchParams};
 use crate::repository::{RepositoryCreate, RepositoryError, RepositoryList, RepositoryRead};
 use crate::tournament::fight::FightError;
-use crate::warrior::WarriorManagerError;
+use crate::warrior::ApplyPassiveHealingUsecaseError;
 
 #[derive(Debug)]
 pub struct TournamentManager<T>
@@ -106,9 +106,9 @@ impl From<TournamentError> for TournamentManagerError {
     }
 }
 
-impl From<WarriorManagerError> for TournamentManagerError {
-    fn from(value: WarriorManagerError) -> Self {
-        Self::new(&format!("Warrior Manager Error:\n{value}"))
+impl From<ApplyPassiveHealingUsecaseError> for TournamentManagerError {
+    fn from(value: ApplyPassiveHealingUsecaseError) -> Self {
+        Self::new(&format!("Failed to apply passive healing:\n{value}"))
     }
 }
 
