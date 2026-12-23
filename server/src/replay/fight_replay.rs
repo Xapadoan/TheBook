@@ -7,9 +7,8 @@ use shared::replay::turn_summary::TurnSummary;
 use shared::warrior::Warrior;
 use uuid::Uuid;
 
+use crate::replay::Replay;
 use crate::repository::{FileRepository, Repository, RepositoryError};
-
-use super::manager::REPLAY_ROOT_DIR;
 
 pub struct FightReplayBuilder<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warrior>> {
     replay_uuid: Uuid,
@@ -35,7 +34,7 @@ impl<T: Repository<Model = Warrior, CreateSchema = Warrior, UpdateSchema = Warri
 
 impl FightReplayBuilder<FileRepository<Warrior>> {
     pub fn build(tournament_replay_uuid: &Uuid) -> Result<Self, FightReplayBuilderError> {
-        let mut path = PathBuf::from(REPLAY_ROOT_DIR);
+        let mut path = PathBuf::from(Replay::root_dir());
         path.push(tournament_replay_uuid.clone().to_string());
         let replay_uuid = Uuid::new_v4();
         path.push(replay_uuid.to_string());

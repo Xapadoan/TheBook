@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use shared::replay::FightReplaySummary;
 use uuid::Uuid;
 
-use super::manager::REPLAY_ROOT_DIR;
+use crate::replay::Replay;
 
 pub struct RoundReplayBuilder {
     path: PathBuf,
@@ -15,7 +15,7 @@ pub struct RoundReplayBuilder {
 
 impl RoundReplayBuilder {
     pub fn build(replay_uuid: &Uuid, round_index: u8) -> Result<Self, RoundReplayBuilderError> {
-        let mut path = PathBuf::from(REPLAY_ROOT_DIR);
+        let mut path = PathBuf::from(Replay::root_dir());
         path.push(replay_uuid.to_string());
         path.push(&format!("round_{}", round_index));
         fs::create_dir_all(&path)?;

@@ -45,8 +45,9 @@ impl RepositoryCreateTrx<PlayerReplayModel, CreatePlayerReplaySchema> for Player
 impl RepositoryUpdateTrx<PlayerReplayModel, UpdatePlayerReplaySchema> for PlayersReplaysRepository {
     async fn update_trx<'a>(&self, uuid: &Uuid, item: &UpdatePlayerReplaySchema, trx: &mut Transaction<'a, MySql>) -> Result<PlayerReplayModel, RepositoryError> {
         sqlx::query!(
-            "UPDATE players_replays SET last_seen_at = ?",
+            "UPDATE players_replays SET last_seen_at = ? WHERE uuid = ?",
             &item.last_seen_at,
+            &uuid.to_string(),
         ).execute(&mut **trx).await?;
 
         self.read_trx(uuid, trx).await

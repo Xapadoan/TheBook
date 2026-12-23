@@ -10,14 +10,13 @@ use sqlx::MySql;
 use sqlx::Transaction;
 use uuid::Uuid;
 
+use crate::replay::Replay;
 use crate::repository::RepositoryError;
 use crate::repository::sql_repository::RepositoryCreateTrx;
 use crate::repository::sql_repository::players_replays::CreatePlayerReplaySchema;
 use crate::repository::sql_repository::players_replays::PlayersReplaysRepository;
 use crate::repository::sql_repository::tournaments_replays::CreateTournamentReplaySchema;
 use crate::repository::sql_repository::tournaments_replays::TournamentsReplaysRepository;
-
-use super::manager::REPLAY_ROOT_DIR;
 
 pub struct TournamentReplayBuilder {
     replay_uuid: Uuid,
@@ -27,7 +26,7 @@ pub struct TournamentReplayBuilder {
 impl TournamentReplayBuilder {
     pub fn build() -> Result<Self, TournamentReplayBuilderError> {
         let replay_uuid = Uuid::new_v4();
-        let mut path = PathBuf::from(REPLAY_ROOT_DIR);
+        let mut path = PathBuf::from(Replay::root_dir());
         path.push(replay_uuid.to_string());
         fs::create_dir_all(&path)?;
         Ok(Self {

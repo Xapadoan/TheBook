@@ -6,19 +6,15 @@ use axum::{
 };
 use uuid::Uuid;
 
-use crate::replay::ReplayManager;
+use crate::replay::Replay;
 
 pub async fn get_replay(
     Path(replay_uuid): Path<Uuid>,
     mut req: Request,
     next: Next
 ) -> Result<Response, StatusCode> {
-    let manager = ReplayManager::new(replay_uuid);
-    let replay = manager.get_replay();
-    if replay.is_err() {
-        return Err(StatusCode::NOT_FOUND);
-    }
+    let replay = Replay::new(replay_uuid);
 
-    req.extensions_mut().insert(replay.unwrap());
+    req.extensions_mut().insert(replay);
     Ok(next.run(req).await)
 }

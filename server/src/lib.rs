@@ -21,10 +21,10 @@ mod player {
 }
 
 pub mod replay {
+    mod main;
+    pub use main::Replay;
     mod fight_replay;
     pub use fight_replay::{FightReplayBuilder, FightReplayBuilderError};
-    mod manager;
-    pub use manager::ReplayManager;
     mod tournament_replay;
     pub use tournament_replay::{TournamentReplayBuilder, TournamentReplayBuilderError};
     mod round_replay;
@@ -33,6 +33,14 @@ pub mod replay {
         mod replay_repository;
         pub use replay_repository::ReplaysRepository;
     }
+    mod read_replay_tournament_usecase;
+    pub use read_replay_tournament_usecase::ReadReplayTournamentUsecase;
+    mod read_fight_warriors_usecase;
+    pub use read_fight_warriors_usecase::ReadFightWarriorsUsecase;
+    mod read_fight_usecase;
+    pub use read_fight_usecase::ReadFightUsecase;
+    mod read_fight_summary_for_warrior_usecase;
+    pub use read_fight_summary_for_warrior_usecase::ReadFightSummaryForWarriorUsecase;
 }
 
 mod http {

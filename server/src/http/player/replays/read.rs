@@ -1,27 +1,31 @@
 use std::sync::Arc;
 
-use axum::{Extension, Json, extract::{Path, State}, http::StatusCode};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use chrono::Utc;
 use serde_json::{json, Value};
-use shared::{player::Player, tournament::Tournament, unique_entity::UniqueEntity};
-use uuid::Uuid;
+use shared::{player::Player, unique_entity::UniqueEntity};
 
-use crate::{http::{app::AppState, transaction::{begin_transaction, commit_transaction}}, repository::sql_repository::{RepositorySearchTrx, RepositoryUpdateTrx, players_replays::{PlayersReplaysRepository, PlayersReplaysSearchParams, UpdatePlayerReplaySchema}}};
+use crate::{http::{app::AppState, transaction::{begin_transaction, commit_transaction}}, replay::{ReadReplayTournamentUsecase, Replay}, repository::sql_repository::{RepositorySearchTrx, RepositoryUpdateTrx, players_replays::{PlayersReplaysRepository, PlayersReplaysSearchParams, UpdatePlayerReplaySchema}}};
 
 #[axum::debug_handler]
-pub async fn read_replay(
+pub async fn read_replay_tournament(
     State(state): State<Arc<AppState>>,
-    Path(replay_uuid): Path<Uuid>,
     Extension(player): Extension<Player>,
-    Extension(replay): Extension<Tournament>,
+    Extension(replay): Extension<Replay>,
 ) -> Result<Json<Value>, StatusCode> {
+    let read_usecase = ReadReplayTournamentUsecase::new();
+    let tournament = read_usecase.exec(replay.uuid()).map_err(|err| {
+        eprintln!("[ERROR][read_replay_tournament] Failed to read tournament:\n{err}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
     let mut trx = begin_transaction("read_replay", &state).await?;
 
     let players_replays_repo = PlayersReplaysRepository::new();
     let replay_uuids = players_replays_repo.search_trx(
         &PlayersReplaysSearchParams::new(
             Some(vec![player.uuid().clone()]),
-            Some(vec![replay_uuid.clone()]),
+            Some(vec![replay.uuid().clone()]),
             None,
         ),
         &mut trx
@@ -39,5 +43,5 @@ pub async fn read_replay(
     })?;
 
     commit_transaction("read_replay", trx).await?;
-    Ok(Json(json!(replay)))
+    Ok(Json(json!(tournament)))
 }
